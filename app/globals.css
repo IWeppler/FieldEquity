@@ -1,0 +1,377 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./typeset.css";
+
+/* =============================================================================
+   FieldEquity — fundaciones del design system
+   =============================================================================
+   Arquitectura de color: chrome NEUTRO, verde solo donde significa algo.
+   El verde nunca es fondo de sección ni relleno decorativo.
+
+   La familia neutra tiene un tinte verde deliberado: en todos los grises el
+   canal G va arriba y el B abajo (G > R > B). Eso es lo que hace que el gris
+   "pertenezca" al verde de marca en vez de flotar al lado. Los tres hex que
+   completo respetan esa relación.
+   ========================================================================== */
+
+:root {
+  /* --- Base neutra (fija) ------------------------------------------------ */
+  --background: #fefffe;
+  --surface: #edefeb;
+  --text-primary: #0e0f0c;
+  --text-secondary: #454745;
+
+  /* --- Base neutra (completada) ------------------------------------------
+     --text-muted #6a6d68
+       Placeholders y metadatos. 5.24:1 sobre --background y 4.54:1 sobre
+       --surface: pasa AA en las DOS superficies donde realmente aparece.
+       Elegido así a propósito: el metadato de una fila de hacienda se lee en
+       jornadas largas de carga frente a la pantalla, no es decorativo.
+       Mantiene G > R > B (106/109/104) igual que --text-secondary.
+
+     --border #d6d9d3
+       Hairline default, el token más usado. 1.42:1 sobre --background.
+       Un pelo más fuerte que el hairline típico (~1.25) por la misma razón
+       de arriba: a 1.25 la tabla se lee como un bloque de números sin filas.
+       Sigue siendo silencioso y no compite con el contenido.
+
+     --border-strong #93968e
+       Hover y énfasis. 3.00:1 sobre --background -- exactamente el mínimo AA
+       para objetos gráficos, así que además de hover sirve como contorno de
+       control sin necesidad de un cuarto token. */
+  --text-muted: #6a6d68;
+  --border: #d6d9d3;
+  --border-strong: #93968e;
+
+  /* --- Acento verde (3 niveles, roles fijos) -----------------------------
+     Sin --accent-bright. --accent-soft absorbió el rol de relleno de acción
+     primaria: mismo gesto de marca (lima con verde oscuro encima), un tono
+     más calmo. Sigue siendo relleno y nunca texto -- sobre --background da
+     1.48:1. Cumple doble función: acción primaria y serie de gráfico. */
+  --accent-deep: #052f1b;    /* superficies oscuras; texto sobre lima  */
+  --accent-text: #17603a;    /* 7.56:1 sobre background: links, iconos */
+  --accent-soft: #a9e665;    /* ACCIÓN PRIMARIA + secundario y series  */
+  --accent-tint: #ebf3eb;    /* fondo tintado sutil                    */
+
+  /* --- Roles semánticos: fondo + texto -----------------------------------
+     info: cambie el fondo. El #ecf8f8 propuesto es cian (G = B, hue ~180) y
+     el texto #1d5a93 es azul (hue ~210): juntos se leen como dos colores
+     distintos peleándose. #eaf2fb es el mismo azul del texto lavado, así que
+     el par se lee como una sola familia. Costo: 6.59 -> 6.33:1, sigue AA.
+
+     success reusa --accent-text a propósito. En este sistema "positivo" y
+     "marca" SON el mismo verde; un segundo verde solo agregaría ruido. El
+     fondo #e3f2e7 lleva más croma que --accent-tint para que un badge de
+     éxito no se confunda con una superficie tintada cualquiera.
+
+     debt tiene par propio y NO es rojo. La cobranza vencida no es un error
+     del sistema, es un estado del negocio que aparece seguido: el ciruela
+     #7a3a5c se separa limpio de danger, warning e info sin sonar a alarma. */
+  --info-bg: #eaf2fb;      --info-text: #1d5a93;    /* 6.33:1 */
+  --success-bg: #e3f2e7;   --success-text: #17603a; /* 6.54:1 */
+  --warning-bg: #fbf1de;   --warning-text: #7d5106; /* 6.14:1 */
+  --danger-bg: #fbeceb;    --danger-text: #9f2318;  /* 6.71:1 */
+  --debt-bg: #faeef2;      --debt-text: #7a3a5c;    /* 7.18:1 */
+
+  /* --- Series de gráfico -------------------------------------------------
+     Arranca en el verde de marca y se aleja por hue, no por saturación. */
+  --chart-1: #17603a;
+  --chart-2: #a9e665;
+  --chart-3: #1d5a93;
+  --chart-4: #7a3a5c;
+  --chart-5: #7d5106;
+
+  /* --- Charts (bklit) ----------------------------------------------------
+     bklit trae 21 variables propias en oklch. Se reemplazan enteras por
+     tokens de FieldEquity: un gráfico con paleta ajena es una isla de color
+     en el medio del dashboard.
+
+     --chart-line-primary/secondary heredan de --chart-1/2, que ya son
+     nuestras series, así que agregar una serie no obliga a tocar esto.
+
+     La escala secuencial va de --accent-tint a --accent-text en cinco pasos
+     de luminancia monótona (0.878 -> 0.089), para heatmaps y áreas
+     apiladas. */
+  --chart-background: transparent;
+  --chart-foreground: var(--text-primary);
+  --chart-foreground-muted: var(--text-muted);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: var(--border-strong);
+  --chart-grid: var(--border);
+  --chart-brush-border: var(--border);
+  --chart-label: var(--text-muted);
+  --chart-tooltip-background: var(--accent-deep);
+  --chart-tooltip-foreground: var(--background);
+  --chart-tooltip-muted: var(--accent-soft);
+  --chart-marker-background: var(--background);
+  --chart-marker-border: var(--border-strong);
+  --chart-marker-foreground: var(--text-primary);
+  --chart-scale-01: #ebf3eb;
+  --chart-scale-02: #cde3c9;
+  --chart-scale-03: #9fca9c;
+  --chart-scale-04: #5f9a63;
+  --chart-scale-05: #17603a;
+  --chart-scale-pattern-color: var(--surface);
+  --shimmering-color: var(--text-muted);
+
+  /* --- Tipografía --------------------------------------------------------
+     Una sola familia. La jerarquía sale de peso, tamaño y tracking.
+
+     Piso duro: ningún DATO baja de 13px. --text-label se queda en 11 porque
+     es rótulo, no dato — un encabezado de columna en mayúsculas con tracking
+     se lee de un vistazo aunque sea chico; una cifra a 11px, no.
+
+     La escala es deliberadamente corta y apretada: esto se lee como terminal,
+     donde el número gana por peso y contraste, no por tamaño. */
+  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  --text-metric-xl: 32px;   --leading-metric-xl: 1.05;  --tracking-metric-xl: -0.02em;
+  --text-display: 24px;     --leading-display: 1.15;    --tracking-display: -0.015em;
+  --text-metric: 24px;      --leading-metric: 1.15;     --tracking-metric: -0.01em;
+  --text-h1: 20px;          --leading-h1: 1.25;         --tracking-h1: -0.01em;
+  --text-h2: 17px;          --leading-h2: 1.3;          --tracking-h2: -0.006em;
+  --text-h3: 15px;          --leading-h3: 1.4;          --tracking-h3: -0.003em;
+  --text-body: 15px;        --leading-body: 1.55;       --tracking-body: 0em;
+  --text-body-sm: 14px;     --leading-body-sm: 1.45;    --tracking-body-sm: 0em;
+  --text-caption: 13px;     --leading-caption: 1.4;     --tracking-caption: 0.005em;
+  --text-label: 11px;       --leading-label: 1;         --tracking-label: 0.09em;
+
+  /* --- Espaciado: base 4px ---------------------------------------------- */
+  --space-0: 0px;    --space-1: 4px;   --space-2: 8px;   --space-3: 12px;
+  --space-4: 16px;   --space-5: 20px;  --space-6: 24px;  --space-8: 32px;
+  --space-10: 40px;  --space-12: 48px; --space-16: 64px; --space-20: 80px;
+
+  /* --- Radios: 12px en cards -------------------------------------------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;   /* cards */
+  --radius-pill: 999px;
+  --radius: var(--radius-lg);
+
+  /* --- Elevación: exactamente 2 niveles ---------------------------------
+     La sombra tiñe con --text-primary, no con negro puro, para que no se
+     enfríe contra la base verdosa. */
+  --elev-1: 0 1px 2px 0 rgb(14 15 12 / 0.05), 0 0 0 1px rgb(14 15 12 / 0.04);
+  --elev-2: 0 8px 24px -6px rgb(14 15 12 / 0.12), 0 2px 6px -2px rgb(14 15 12 / 0.07);
+
+  /* --- Puente a shadcn/ui ------------------------------------------------
+     Los componentes de shadcn hablan FieldEquity sin tocarlos: cada variable
+     semántica suya se reapunta a un token de arriba. --primary es lima con
+     texto deep, que es exactamente la regla de acción primaria. */
+  --foreground: var(--text-primary);
+  --card: var(--background);
+  --card-foreground: var(--text-primary);
+  --popover: var(--background);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-soft);
+  --primary-foreground: var(--accent-deep);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--accent-tint);
+  --accent-foreground: var(--accent-deep);
+  --destructive: var(--danger-text);
+  --input: var(--border);
+  --ring: var(--border-strong);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--accent-soft);
+  --sidebar-primary-foreground: var(--accent-deep);
+  --sidebar-accent: var(--accent-tint);
+  --sidebar-accent-foreground: var(--accent-deep);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--border-strong);
+}
+
+/* =============================================================================
+   Tailwind v4
+   ========================================================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--text-primary);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+
+  --color-info: var(--info-bg);
+  --color-info-foreground: var(--info-text);
+  --color-success: var(--success-bg);
+  --color-success-foreground: var(--success-text);
+  --color-warning: var(--warning-bg);
+  --color-warning-foreground: var(--warning-text);
+  --color-danger: var(--danger-bg);
+  --color-danger-foreground: var(--danger-text);
+  --color-debt: var(--debt-bg);
+  --color-debt-foreground: var(--debt-text);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-background: var(--chart-background);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
+  --color-chart-line-primary: var(--chart-line-primary);
+  --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-label: var(--chart-label);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-scale-01: var(--chart-scale-01);
+  --color-chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-03: var(--chart-scale-03);
+  --color-chart-scale-04: var(--chart-scale-04);
+  --color-chart-scale-05: var(--chart-scale-05);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+
+  /* Puente shadcn */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+
+  --text-metric-xl: var(--text-metric-xl);
+  --text-metric-xl--line-height: var(--leading-metric-xl);
+  --text-metric-xl--letter-spacing: var(--tracking-metric-xl);
+  --text-metric-xl--font-weight: 600;
+  --text-metric: var(--text-metric);
+  --text-metric--line-height: var(--leading-metric);
+  --text-metric--letter-spacing: var(--tracking-metric);
+  --text-metric--font-weight: 600;
+  --text-display: var(--text-display);
+  --text-display--line-height: var(--leading-display);
+  --text-display--letter-spacing: var(--tracking-display);
+  --text-display--font-weight: 600;
+  --text-h1: var(--text-h1);
+  --text-h1--line-height: var(--leading-h1);
+  --text-h1--letter-spacing: var(--tracking-h1);
+  --text-h1--font-weight: 600;
+  --text-h2: var(--text-h2);
+  --text-h2--line-height: var(--leading-h2);
+  --text-h2--letter-spacing: var(--tracking-h2);
+  --text-h2--font-weight: 600;
+  --text-h3: var(--text-h3);
+  --text-h3--line-height: var(--leading-h3);
+  --text-h3--letter-spacing: var(--tracking-h3);
+  --text-h3--font-weight: 600;
+  --text-body: var(--text-body);
+  --text-body--line-height: var(--leading-body);
+  --text-body-sm: var(--text-body-sm);
+  --text-body-sm--line-height: var(--leading-body-sm);
+  --text-caption: var(--text-caption);
+  --text-caption--line-height: var(--leading-caption);
+  --text-label: var(--text-label);
+  --text-label--line-height: var(--leading-label);
+  --text-label--letter-spacing: var(--tracking-label);
+  --text-label--font-weight: 600;
+
+  --spacing: 4px;
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+}
+
+/* =============================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Todo número es tabular. Una columna de pesos que baila al actualizarse es
+     ilegible, y este sistema es casi todo números en columna. */
+  table, th, td,
+  input[type="number"], input[inputmode="numeric"], input[inputmode="decimal"],
+  time, output, data,
+  .tabular, [data-numeric] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  ::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+/* =============================================================================
+   Preset de typeset
+   ========================================================================== */
+
+.typeset-article {
+  --typeset-font-body: var(--font-sans);
+  --typeset-font-heading: var(--font-sans);
+  --typeset-font-mono: var(--font-mono);
+  --typeset-size: 16px;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
+}
