@@ -1,35 +1,24 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { usePathname } from "next/navigation";
 
 import { SubNav } from "./sub-nav";
-import { AREAS } from "./nav-config";
+import { areaForPath } from "./nav-config";
 
 /**
- * Encabezado de área: título grande (oculto en mobile, donde ya lo dice la
- * barra superior) y la fila de tabs de sub-área si el área tiene.
+ * Tabs de sub-área arriba del contenido, para las áreas que tienen.
+ *
+ * El título y la descripción del área ya los pone el navbar, así que acá queda
+ * solo la fila de secciones; las áreas sin sub-áreas no dibujan nada.
  */
-export function AreaHeader({
-  href,
-  action,
-}: {
-  href: string;
-  action?: ReactNode;
-}) {
-  const area = AREAS.find((a) => a.href === href);
-  if (!area) return null;
+export function AreaHeader() {
+  const pathname = usePathname();
+  const area = areaForPath(pathname);
+  if (!area?.sub) return null;
 
   return (
-    <div className="mb-6 flex flex-col gap-4">
-      <div className="hidden items-start justify-between gap-4 lg:flex">
-        <div>
-          <h1 className="text-display text-text-primary">{area.label}</h1>
-          <p className="text-body text-text-secondary mt-1">{area.question}</p>
-        </div>
-        {action}
-      </div>
-
-      {action && <div className="lg:hidden">{action}</div>}
-
-      {area.sub && <SubNav items={area.sub} />}
+    <div className="mb-6">
+      <SubNav items={area.sub} />
     </div>
   );
 }

@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RiSearchLine, RiCloseLine } from "@remixicon/react";
 
+import { Select } from "@/components/primitives/select";
 import { cn } from "@/lib/utils";
 
 /**
  * Barra de búsqueda y filtros de una tabla.
+ *
+ * Va AFUERA del borde de la tabla, como controles de la página: buscar y
+ * filtrar es algo que hacés vos sobre los datos, no una fila más de la grilla.
+ * Sin padding ni borde propios — la separa el gap del layout que la contiene.
  *
  * NO sabe de dominio: cada tabla declara qué filtros expone y con qué opciones.
  * El componente solo los pinta y los escribe en la URL, igual que Pagination,
@@ -36,6 +41,12 @@ export type DataTableToolbarProps = {
   filtros?: FiltroDef[];
   /** Parámetro de paginación a resetear cuando cambia un filtro. */
   paginaParam?: string;
+  /**
+   * Acciones de la pantalla — "Cargar un movimiento" y compañía. Van a la
+   * derecha de la barra, empujadas por el margen automático: leer y filtrar
+   * arranca a la izquierda, escribir termina a la derecha.
+   */
+  acciones?: ReactNode;
   className?: string;
 };
 
@@ -43,6 +54,7 @@ export function DataTableToolbar({
   busqueda,
   filtros = [],
   paginaParam = "pagina",
+  acciones,
   className,
 }: DataTableToolbarProps) {
   const router = useRouter();
@@ -79,12 +91,7 @@ export function DataTableToolbar({
     valorURL !== "" || filtros.some((f) => searchParams.get(f.key));
 
   return (
-    <div
-      className={cn(
-        "border-border flex flex-wrap items-center gap-2 border-b px-4 py-3",
-        className,
-      )}
-    >
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {busqueda && (
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <RiSearchLine
@@ -99,7 +106,7 @@ export function DataTableToolbar({
             placeholder={busqueda.placeholder}
             aria-label={busqueda.placeholder}
             className={cn(
-              "border-border bg-background text-body-sm text-text-primary h-9 w-full rounded-md border pr-3 pl-9",
+              "border-border bg-background text-body-sm text-text-primary h-10 w-full rounded-md border pr-3 pl-9",
               "placeholder:text-text-muted focus-visible:border-accent-text focus-visible:outline-none",
             )}
           />
@@ -109,28 +116,20 @@ export function DataTableToolbar({
       {filtros.map((f) => {
         const valor = searchParams.get(f.key) ?? "";
         return (
-          <div key={f.key}>
-            <label htmlFor={`filtro-${f.key}`} className="sr-only">
-              {f.label}
-            </label>
-            <select
-              id={`filtro-${f.key}`}
-              value={valor}
-              onChange={(e) => escribirParams({ [f.key]: e.target.value })}
-              className={cn(
-                "border-border bg-background text-body-sm h-9 rounded-md border px-2.5",
-                "focus-visible:border-accent-text focus-visible:outline-none",
-                valor ? "text-text-primary" : "text-text-muted",
-              )}
-            >
-              <option value="">{f.label}: todos</option>
-              {f.opciones.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            key={f.key}
+            id={`filtro-${f.key}`}
+            aria-label={f.label}
+            value={valor}
+            onValueChange={(v) => escribirParams({ [f.key]: v })}
+            placeholder={`${f.label}: todos`}
+            // La primera opción limpia el filtro: sale por el mismo lugar por
+            // donde entró, sin tener que ir a buscar "Limpiar".
+            opciones={[
+              { value: "", label: `${f.label}: todos` },
+              ...f.opciones,
+            ]}
+          />
         );
       })}
 
@@ -150,6 +149,10 @@ export function DataTableToolbar({
           <RiCloseLine size={15} aria-hidden />
           Limpiar
         </button>
+      )}
+
+      {acciones && (
+        <div className="ml-auto flex items-center gap-2">{acciones}</div>
       )}
     </div>
   );

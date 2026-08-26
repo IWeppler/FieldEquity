@@ -1,91 +1,113 @@
-import { RiPriceTag3Line } from "@remixicon/react";
+import { Suspense } from "react";
 
-import { DataTable, type Column } from "@/components/primitives/data-table";
-import { EmptyState } from "@/components/primitives/empty-state";
-import { Button } from "@/components/primitives/button";
-import { Field, Input } from "@/components/primitives/input";
-import { CATEGORIAS, POTREROS, ESTABLECIMIENTO } from "@/lib/fixtures";
-import { formatHead } from "@/lib/format";
+import { CamposEditor } from "@/components/configuracion/campos-editor";
+import { TipoCambioPanel } from "@/components/configuracion/tipo-cambio-panel";
+import { CategoriasYPrecios } from "@/components/configuracion/categorias-y-precios";
+import { PotrerosEditor } from "@/components/configuracion/potreros-editor";
+import { ParametrosEditor } from "@/components/configuracion/parametros-editor";
+import { RentaReferenciaEditor } from "@/components/configuracion/renta-referencia-editor";
+import {
+  CAMPOS,
+  CATEGORIAS,
+  POTREROS,
+  RENTA_REFERENCIA_USD_HA,
+} from "@/lib/fixtures";
+import { fuenteDeConversion } from "@/lib/tipo-cambio";
+import {
+  crearClienteServidor,
+  puedeEscribir,
+  sesionActual,
+} from "@/lib/supabase/servidor";
 
-type Potrero = (typeof POTREROS)[number];
+/**
+ * Todo lo que se configura acá es un parámetro del negocio, no una preferencia
+ * de la app: los potreros son el destino de cada movimiento, las categorías son
+ * el eje de todo el stock y el valor de la tierra entra en el capital contra el
+ * que se mide el retorno. Por eso se edita en el lugar donde se lee, sin
+ * pantallas de alta aparte.
+ *
+ * Los cambios viven en la sesión hasta que haya base de datos atrás: cada
+ * editor guarda su propio estado y ninguno hace fetch todavía.
+ */
+export default async function ConfiguracionPage() {
+  const supabase = await crearClienteServidor();
+  const { rol } = await sesionActual();
+  const fuente = await fuenteDeConversion(supabase);
 
-const potreroCols: Column<Potrero>[] = [
-  { key: "nombre", header: "Potrero", primary: true, cell: (p) => p.nombre },
-  {
-    key: "ha",
-    header: "Hectáreas",
-    numeric: true,
-    cell: (p) => <span data-numeric>{formatHead(p.hectareas)}</span>,
-  },
-];
+  // La última cotización de cada casa: una fila por fuente, la más reciente.
+  const { data: cotizaciones } = await supabase
+    .from("tipo_cambio")
+    .select("fuente, valor_ars_usd, compra, fecha, actualizado_at")
+    .is("deleted_at", null)
+    .order("fecha", { ascending: false });
 
-export default function ConfiguracionPage() {
+  // Vienen de más nueva a más vieja. Se recorren al revés porque en un Map la
+  // última asignación gana: así, para cada fuente, queda la más reciente.
+  const ultimaPorFuente = [
+    ...new Map(
+      (cotizaciones ?? [])
+        .slice()
+        .reverse()
+        .map((c) => [c.fuente, c] as const),
+    ).values(),
+  ];
+
   return (
     <div className="flex flex-col gap-8">
-      <header className="hidden lg:block">
-        <h1 className="text-display text-text-primary">Configuración</h1>
-        <p className="text-body text-text-secondary mt-1">
-          Categorías, potreros y precios de referencia
+      <section>
+        <h2 className="text-h2 text-text-primary mb-1">Campos</h2>
+        <p className="text-body-sm text-text-secondary mb-4">
+          Los propios son el capital contra el que se mide el retorno; los
+          alquilados suman superficie y nada más.
         </p>
-      </header>
-
-      <section className="max-w-md">
-        <h2 className="text-h2 text-text-primary mb-4">Establecimiento</h2>
-        <div className="flex flex-col gap-5">
-          <Field label="Nombre" htmlFor="nombre">
-            <Input id="nombre" defaultValue={ESTABLECIMIENTO.nombre} />
-          </Field>
-          <Field
-            label="Ubicación"
-            htmlFor="ubicacion"
-            hint="Partido y provincia"
-          >
-            <Input id="ubicacion" defaultValue={ESTABLECIMIENTO.ubicacion} />
-          </Field>
-          <div className="hidden lg:block">
-            <Button size="field">Guardar</Button>
-          </div>
-        </div>
+        <CamposEditor inicial={CAMPOS} />
       </section>
 
       <section>
         <h2 className="text-h2 text-text-primary mb-4">Potreros</h2>
-        <DataTable
-          columns={potreroCols}
-          rows={[...POTREROS]}
-          rowKey={(p) => p.nombre}
-        />
-      </section>
-
-      <section>
-        <h2 className="text-h2 text-text-primary mb-4">
-          Categorías de hacienda
-        </h2>
-        <ul className="flex flex-wrap gap-2">
-          {CATEGORIAS.map((c) => (
-            <li
-              key={c}
-              className="border-border bg-surface text-body-sm text-text-primary rounded-pill border px-4 py-2"
-            >
-              {c}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section>
-        <h2 className="text-h2 text-text-primary mb-4">
-          Precios de referencia
-        </h2>
-        <EmptyState
-          icon={RiPriceTag3Line}
-          title="Cargá el primer precio de referencia"
-          hint="Con el precio de mercado por categoría, el dashboard puede comparar lo que valés contra lo que estás realizando en cada venta."
-          action={
-            <Button size="field" className="hidden lg:inline-flex">
-              Cargar precio
-            </Button>
+        {/* El editor lee el orden de la URL con useSearchParams, así que la
+            página se prerenderiza sin él y la tabla entra en el cliente. */}
+        <Suspense
+          fallback={
+            <div className="border-border h-48 w-full animate-pulse rounded-lg border" />
           }
+        >
+          <PotrerosEditor inicial={POTREROS} />
+        </Suspense>
+      </section>
+
+      <CategoriasYPrecios inicial={CATEGORIAS} />
+
+      <section>
+        <h2 className="text-h2 text-text-primary mb-1">
+          Parámetros por categoría
+        </h2>
+        <p className="text-body-sm text-text-secondary mb-4">
+          Peso promedio y equivalente vaca. De acá salen los kilos de inventario
+          —- y con ellos la producción, que no es lo mismo que lo vendido —- y la
+          carga animal.
+        </p>
+        <ParametrosEditor />
+      </section>
+
+      <section>
+        <h2 className="text-h2 text-text-primary mb-1">Producir o alquilar</h2>
+        <p className="text-body-sm text-text-secondary mb-4">
+          Contra qué se compara el margen bruto por hectárea.
+        </p>
+        <RentaReferenciaEditor inicial={RENTA_REFERENCIA_USD_HA} />
+      </section>
+
+      <section>
+        <h2 className="text-h2 text-text-primary mb-1">Tipo de cambio</h2>
+        <p className="text-body-sm text-text-secondary mb-4">
+          Toda cifra en dólares del sistema se convierte con esta cotización.
+          Elegí con qué casa: es una decisión del negocio y queda guardada.
+        </p>
+        <TipoCambioPanel
+          cotizaciones={ultimaPorFuente}
+          fuente={fuente}
+          puedeActualizar={puedeEscribir(rol)}
         />
       </section>
     </div>

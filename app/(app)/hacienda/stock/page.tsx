@@ -2,7 +2,6 @@ import { RiSeedlingLine } from "@remixicon/react";
 
 import { DataTable, type Column } from "@/components/primitives/data-table";
 import { DataTableToolbar } from "@/components/primitives/data-table-toolbar";
-import { Pagination } from "@/components/primitives/pagination";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
 import { STOCK } from "@/lib/fixtures";
@@ -11,33 +10,39 @@ import { formatHead, formatKg } from "@/lib/format";
 
 type Fila = (typeof STOCK)[number];
 
+const kilosDe = (r: Fila) => r.cabezas * r.pesoPromedio;
+
 const columns: Column<Fila>[] = [
   {
     key: "categoria",
     header: "Categoría",
     primary: true,
+    sortable: true,
     cell: (r) => r.categoria,
   },
-  { key: "potrero", header: "Potrero", cell: (r) => r.potrero },
+  { key: "potrero", header: "Potrero", sortable: true, cell: (r) => r.potrero },
   {
     key: "cabezas",
     header: "Cabezas",
     numeric: true,
+    sortable: true,
     cell: (r) => <span data-numeric>{formatHead(r.cabezas)}</span>,
   },
   {
     key: "peso",
     header: "Peso prom.",
     numeric: true,
+    sortable: true,
     cell: (r) => <span data-numeric>{formatKg(r.pesoPromedio)}</span>,
   },
   {
     key: "kilos",
     header: "Kilos totales",
     numeric: true,
+    sortable: true,
     cell: (r) => (
       <span data-numeric>
-        {formatKg(r.cabezas * r.pesoPromedio, { unit: false, decimals: 0 })}
+        {formatKg(kilosDe(r), { unit: false, decimals: 0 })}
       </span>
     ),
   },
@@ -46,9 +51,19 @@ const columns: Column<Fila>[] = [
 export default async function StockPage(props: PageProps<"/hacienda/stock">) {
   const params = await props.searchParams;
 
-  const { filas, total, pagina, porPagina } = filtrarYPaginar(STOCK, params, {
+  // Sin paginar: son siete categorías, cortarlas en páginas esconde la mitad
+  // del rodeo. Se ordena desde las cabeceras, con el orden en la URL.
+  const { filas, orden } = filtrarYPaginar(STOCK, params, {
     buscarEn: (r) => [r.categoria, r.potrero],
     filtros: [{ key: "potrero", valor: (r) => r.potrero }],
+    ordenables: {
+      categoria: (r) => r.categoria,
+      potrero: (r) => r.potrero,
+      cabezas: (r) => r.cabezas,
+      peso: (r) => r.pesoPromedio,
+      kilos: kilosDe,
+    },
+    paginar: false,
   });
 
   const cabezas = STOCK.reduce((a, r) => a + r.cabezas, 0);
@@ -71,30 +86,22 @@ export default async function StockPage(props: PageProps<"/hacienda/stock">) {
         </StatRow>
       </StatStrip>
 
+      <DataTableToolbar
+        busqueda={{ placeholder: "Buscar categoría o potrero" }}
+        filtros={[
+          {
+            key: "potrero",
+            label: "Potrero",
+            opciones: opcionesDe(STOCK, (r) => r.potrero),
+          },
+        ]}
+      />
+
       <DataTable
         columns={columns}
         rows={filas}
         rowKey={(r) => r.categoria}
-        toolbar={
-          <DataTableToolbar
-            busqueda={{ placeholder: "Buscar categoría o potrero" }}
-            filtros={[
-              {
-                key: "potrero",
-                label: "Potrero",
-                opciones: opcionesDe(STOCK, (r) => r.potrero),
-              },
-            ]}
-          />
-        }
-        pagination={
-          <Pagination
-            page={pagina}
-            pageSize={porPagina}
-            total={total}
-            unidad="categorías"
-          />
-        }
+        orden={orden}
         empty={
           <EmptyState
             icon={RiSeedlingLine}

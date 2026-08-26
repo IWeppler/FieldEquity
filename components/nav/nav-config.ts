@@ -4,8 +4,8 @@ import {
   RiSeedlingLine,
   RiExchangeDollarLine,
   RiSettings3Line,
+  RiUploadCloud2Line,
 } from "@remixicon/react";
-
 
 export type NavItem = {
   href: string;
@@ -40,7 +40,7 @@ export const AREAS: NavArea[] = [
     href: "/dashboard",
     label: "Dashboard",
     short: "Panel",
-    question: "¿Cómo estamos?",
+    question: "Patrimonio, resultado y existencias del período",
     icon: RiDashboardLine,
   },
   {
@@ -67,6 +67,13 @@ export const AREAS: NavArea[] = [
       { href: "/operaciones/cobranzas", label: "Cobranzas" },
       { href: "/operaciones/gastos", label: "Gastos" },
     ],
+  },
+  {
+    href: "/importar",
+    label: "Importar",
+    short: "Importar",
+    question: "Subir planillas de ventas, gastos y hacienda",
+    icon: RiUploadCloud2Line,
   },
   {
     href: "/configuracion",

@@ -38,7 +38,11 @@ export function StatStrip({
 
 /**
  * Fila de stats. En desktop se reparten en columnas divididas por hairlines
- * verticales; en mobile caen a dos columnas con divisores en ambos ejes.
+ * verticales; en mobile se apilan sin dejar huecos.
+ *
+ * El ancho de mobile sale de la cantidad de columnas y no es siempre 2: tres
+ * celdas en dos columnas dejan media fila vacía al final, y ese hueco se lee
+ * como un dato que falta. Las filas pares van de a dos, las impares apiladas.
  */
 export function StatRow({
   children,
@@ -46,14 +50,15 @@ export function StatRow({
   className,
 }: {
   children: ReactNode;
-  /** Columnas en desktop. En mobile siempre son 2. */
-  cols?: 2 | 3 | 4;
+  /** Columnas en desktop. */
+  cols?: 2 | 3 | 4 | 6;
   className?: string;
 }) {
-  const desktop = {
-    2: "lg:grid-cols-2",
-    3: "lg:grid-cols-3",
-    4: "lg:grid-cols-4",
+  const grilla = {
+    2: "grid-cols-2 lg:grid-cols-2",
+    3: "grid-cols-1 lg:grid-cols-3",
+    4: "grid-cols-2 lg:grid-cols-4",
+    6: "grid-cols-2 lg:grid-cols-6",
   }[cols];
 
   return (
@@ -61,8 +66,8 @@ export function StatRow({
       className={cn(
         // divide-x + divide-y sobre grid dibuja los hairlines entre celdas
         // sin que cada celda tenga borde propio.
-        "divide-border grid grid-cols-2 divide-x divide-y",
-        desktop,
+        "divide-border grid divide-x divide-y",
+        grilla,
         "lg:divide-y-0",
         className,
       )}
@@ -86,6 +91,12 @@ type StatProps = {
   /** Aclaración corta bajo el número: "cabezas", "47 días". */
   unit?: string;
   tone?: "default" | "debt";
+  /**
+   * Contenido al pie de la celda: una barra, un desglose. Para cuando el dato
+   * es una composicion y no un numero —- meter dos cifras separadas por una
+   * barra en el lugar del numero se lee como un cociente, que es otra cosa.
+   */
+  pie?: ReactNode;
   className?: string;
 };
 
@@ -102,6 +113,7 @@ export function Stat({
   deltaInverted = false,
   unit,
   tone = "default",
+  pie,
   className,
 }: StatProps) {
   return (
@@ -135,7 +147,10 @@ export function Stat({
         {delta !== undefined && (
           <span
             data-numeric
-            className={cn("text-caption font-semibold", deltaClass(delta, deltaInverted))}
+            className={cn(
+              "text-caption font-semibold",
+              deltaClass(delta, deltaInverted),
+            )}
           >
             {formatDelta(delta)}
           </span>
@@ -151,6 +166,7 @@ export function Stat({
           {unit}
         </p>
       )}
+      {pie && <div className="mt-2.5">{pie}</div>}
     </div>
   );
 }
@@ -159,18 +175,25 @@ export function Stat({
  * La celda destacada de la franja: el número más grande del sistema (32px).
  * Va sobre --accent-deep, la única superficie oscura, para que ancle la vista
  * sin necesitar un tamaño desmedido.
+ *
+ * `action` es el control que manda sobre toda la franja — hoy el selector de
+ * período. Vive en la misma línea que el rótulo, a la derecha: una fila propia
+ * para un solo control desperdicia una banda entera de la pantalla, y acá
+ * además queda pegado a los números que filtra.
  */
 export function StatHero({
   label,
   value,
   delta,
   unit,
+  action,
   className,
 }: {
   label: string;
   value: ReactNode;
   delta?: number;
   unit?: string;
+  action?: ReactNode;
   className?: string;
 }) {
   return (
@@ -180,8 +203,14 @@ export function StatHero({
         className,
       )}
     >
-      <p className="text-label text-accent-soft w-full uppercase">{label}</p>
-      <span data-numeric className="text-metric-xl text-background font-semibold">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-label text-accent-soft uppercase">{label}</p>
+        {action}
+      </div>
+      <span
+        data-numeric
+        className="text-metric-xl text-background font-semibold"
+      >
         {value}
       </span>
       {delta !== undefined && (

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { DataTableSortHeader } from "@/components/primitives/data-table-sort";
+import type { Orden } from "@/lib/tabla";
 import { cn } from "@/lib/utils";
 
 export type Column<T> = {
@@ -15,6 +17,11 @@ export type Column<T> = {
   primary?: boolean;
   /** En mobile, esta columna va sola en su renglón, sin label al costado. */
   fullWidth?: boolean;
+  /**
+   * La cabecera ordena por esta columna. La página tiene que declarar la misma
+   * `key` en `ordenables` de `filtrarYPaginar`, si no el click no ordena nada.
+   */
+  sortable?: boolean;
 };
 
 export type DataTableProps<T> = {
@@ -25,15 +32,18 @@ export type DataTableProps<T> = {
   /** Qué mostrar si no hay filas. Pasale un EmptyState. */
   empty?: ReactNode;
   /**
-   * Barra de búsqueda y filtros. Va arriba, dentro del borde de la tabla.
-   * Pasale un <DataTableToolbar/>; la tabla no sabe qué filtros son.
-   */
-  toolbar?: ReactNode;
-  /**
    * Controles de paginación. Van abajo, dentro del borde.
    * Pasale un <Pagination/> con los totales YA filtrados.
    */
   pagination?: ReactNode;
+  /** Orden vigente, tal como lo devolvió `filtrarYPaginar`. */
+  orden?: Orden | null;
+  /**
+   * Nombres de los parámetros de orden en la URL. Cambialos cuando hay dos
+   * tablas en la misma pantalla, igual que `paramName` en Pagination.
+   */
+  ordenParam?: string;
+  dirParam?: string;
   className?: string;
 };
 
@@ -50,8 +60,10 @@ export function DataTable<T>({
   rows,
   rowKey,
   empty,
-  toolbar,
   pagination,
+  orden = null,
+  ordenParam = "orden",
+  dirParam = "dir",
   className,
 }: DataTableProps<T>) {
   const primary = columns.find((c) => c.primary) ?? columns[0];
@@ -67,8 +79,6 @@ export function DataTable<T>({
         className,
       )}
     >
-      {toolbar}
-
       {rows.length === 0 && empty ? (
         <div className="p-4">{empty}</div>
       ) : (
@@ -77,18 +87,41 @@ export function DataTable<T>({
           <table className="hidden w-full border-collapse md:table">
             <thead>
               <tr>
-                {columns.map((c) => (
-                  <th
-                    key={c.key}
-                    scope="col"
-                    className={cn(
-                      "text-label border-border text-text-muted border-b px-4 py-3 uppercase",
-                      c.numeric ? "text-right" : "text-left",
-                    )}
-                  >
-                    {c.header}
-                  </th>
-                ))}
+                {columns.map((c) => {
+                  const activa = orden?.key === c.key ? orden.dir : null;
+                  return (
+                    <th
+                      key={c.key}
+                      scope="col"
+                      aria-sort={
+                        !c.sortable
+                          ? undefined
+                          : activa === "asc"
+                            ? "ascending"
+                            : activa === "desc"
+                              ? "descending"
+                              : "none"
+                      }
+                      className={cn(
+                        "text-label border-border text-text-muted border-b px-4 py-3 uppercase",
+                        c.numeric ? "text-right" : "text-left",
+                      )}
+                    >
+                      {c.sortable ? (
+                        <DataTableSortHeader
+                          columna={c.key}
+                          label={c.header}
+                          dir={activa}
+                          numeric={c.numeric}
+                          ordenParam={ordenParam}
+                          dirParam={dirParam}
+                        />
+                      ) : (
+                        c.header
+                      )}
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody>

@@ -170,7 +170,9 @@ function paginasVisibles(actual: number, total: number): (number | null)[] {
     return Array.from({ length: total }, (_, i) => i + 1);
   }
   const set = new Set<number>([1, total, actual, actual - 1, actual + 1]);
-  const ordenadas = [...set].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const ordenadas = [...set]
+    .filter((p) => p >= 1 && p <= total)
+    .sort((a, b) => a - b);
 
   const salida: (number | null)[] = [];
   let previa = 0;

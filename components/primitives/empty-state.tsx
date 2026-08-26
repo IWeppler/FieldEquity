@@ -36,9 +36,7 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon && (
-        <Icon size={28} className="text-accent-text mb-4" aria-hidden />
-      )}
+      {Icon && <Icon size={28} className="text-accent-text mb-4" aria-hidden />}
       <p className="text-h3 text-text-primary max-w-[36ch]">{title}</p>
       {hint && (
         <p className="text-body-sm text-text-secondary mt-2 max-w-[46ch]">

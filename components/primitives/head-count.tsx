@@ -35,7 +35,10 @@ export function HeadCount({
         </span>
       )}
       {kg !== undefined && (
-        <span data-numeric className="text-text-muted text-body-sm whitespace-nowrap">
+        <span
+          data-numeric
+          className="text-text-muted text-body-sm whitespace-nowrap"
+        >
           · {formatKg(kg)}
           {kgLabel ? ` ${kgLabel}` : ""}
         </span>

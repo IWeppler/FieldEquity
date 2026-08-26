@@ -6,7 +6,8 @@ import { Grid } from "./grid";
 import { XAxis } from "./x-axis";
 import { ChartTooltip } from "./tooltip";
 import type { PuntoMensual } from "@/lib/fixtures";
-import { formatUSD } from "@/lib/format";
+import { useMoneda } from "@/components/moneda/moneda-provider";
+import { formatMoneda } from "@/lib/format";
 
 /**
  * Evolución del patrimonio, un punto por mes.
@@ -16,6 +17,9 @@ import { formatUSD } from "@/lib/format";
  * el verde de marca cambia el gráfico sin tocar este archivo.
  */
 export function PatrimonioChart({ serie }: { serie: PuntoMensual[] }) {
+  const { moneda, aMostrar } = useMoneda();
+  const dinero = (valorUSD: number) => formatMoneda(aMostrar(valorUSD), moneda);
+
   const data = serie.map((p) => ({
     date: new Date(`${p.mes}-01T00:00:00`),
     patrimonio: p.patrimonio,
@@ -43,7 +47,7 @@ export function PatrimonioChart({ serie }: { serie: PuntoMensual[] }) {
           {
             color: "var(--chart-1)",
             label: "Patrimonio",
-            value: formatUSD(Number(p.patrimonio)),
+            value: dinero(Number(p.patrimonio)),
           },
         ]}
       />

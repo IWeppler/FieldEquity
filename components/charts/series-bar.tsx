@@ -169,7 +169,7 @@ export function SeriesBar({
       innerWidth,
       n,
       stacked,
-    ]
+    ],
   );
 
   const totalAnimDuration = animationDuration || 1100;
@@ -183,7 +183,7 @@ export function SeriesBar({
 
   if (barScale) {
     console.warn(
-      "SeriesBar is for time-based ComposedChart / LineChart context. Use Bar inside BarChart for categorical x."
+      "SeriesBar is for time-based ComposedChart / LineChart context. Use Bar inside BarChart for categorical x.",
     );
     return null;
   }
@@ -296,7 +296,7 @@ function SeriesBarRect({
 }: SeriesBarRectProps) {
   const enterAnim = transitionWithDelay(
     enterTransition,
-    index * calculatedStaggerDelay
+    index * calculatedStaggerDelay,
   );
 
   return (

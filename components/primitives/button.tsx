@@ -39,11 +39,7 @@ export type ButtonProps = Omit<ShadcnButtonProps, "size"> & {
   size?: keyof typeof SIZES;
 };
 
-export function Button({
-  size = "default",
-  className,
-  ...props
-}: ButtonProps) {
+export function Button({ size = "default", className, ...props }: ButtonProps) {
   return (
     <ShadcnButton
       {...props}

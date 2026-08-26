@@ -7,7 +7,8 @@ import { Grid } from "./grid";
 import { XAxis } from "./x-axis";
 import { ChartTooltip } from "./tooltip";
 import type { PuntoMensual } from "@/lib/fixtures";
-import { formatUSD } from "@/lib/format";
+import { useMoneda } from "@/components/moneda/moneda-provider";
+import { formatMoneda } from "@/lib/format";
 
 /**
  * Ingresos y gastos como barras, resultado como línea, por mes.
@@ -19,6 +20,9 @@ import { formatUSD } from "@/lib/format";
  * Los colores salen de --chart-1..5, que son las series de FieldEquity.
  */
 export function ResultadoChart({ serie }: { serie: PuntoMensual[] }) {
+  const { moneda, aMostrar } = useMoneda();
+  const dinero = (valorUSD: number) => formatMoneda(aMostrar(valorUSD), moneda);
+
   const data = serie.map((p) => ({
     date: new Date(`${p.mes}-01T00:00:00`),
     ingresos: p.ingresos,
@@ -51,17 +55,17 @@ export function ResultadoChart({ serie }: { serie: PuntoMensual[] }) {
           {
             color: "var(--chart-2)",
             label: "Ingresos",
-            value: formatUSD(Number(p.ingresos)),
+            value: dinero(Number(p.ingresos)),
           },
           {
             color: "var(--chart-4)",
             label: "Gastos",
-            value: formatUSD(Number(p.gastos)),
+            value: dinero(Number(p.gastos)),
           },
           {
             color: "var(--chart-1)",
             label: "Resultado",
-            value: formatUSD(Number(p.resultado)),
+            value: dinero(Number(p.resultado)),
           },
         ]}
       />

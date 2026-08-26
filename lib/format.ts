@@ -53,9 +53,47 @@ export function formatKg(
   return unit ? `${n} kg` : n;
 }
 
+/** `formatARS(1284500)` -> `"$ 1.284.500"` */
+export function formatARS(value: number, options: MoneyOptions = {}): string {
+  const { decimals = 0, signed = false } = options;
+  const sign = signed && value > 0 ? "+" : "";
+  return `${sign}$ ${decimal(value, decimals, decimals)}`;
+}
+
+/**
+ * Plata en la moneda que se esté mirando.
+ *
+ * Recibe el valor YA convertido: convertir es tarea de la capa de moneda, que
+ * es la única que conoce la cotización. Acá solo se elige el símbolo.
+ */
+export function formatMoneda(
+  value: number,
+  moneda: "ARS" | "USD",
+  options: MoneyOptions = {},
+): string {
+  return moneda === "ARS"
+    ? formatARS(value, options)
+    : formatUSD(value, options);
+}
+
 /** Precio por kilo, cuatro decimales de tolerancia pero se muestran dos. */
 export function formatPricePerKg(value: number): string {
   return `USD ${decimal(value, 2, 2)}/kg`;
+}
+
+/**
+ * Precio por kilo en la moneda que se esté mirando.
+ *
+ * En pesos se muestra sin decimales: "$ 3.325/kg" se lee de un vistazo y
+ * "$ 3.325,50/kg" no agrega nada sobre una tropa de 17 toneladas.
+ */
+export function formatPrecioPorKg(
+  value: number,
+  moneda: "ARS" | "USD",
+): string {
+  return moneda === "ARS"
+    ? `$ ${decimal(value, 0, 0)}/kg`
+    : `USD ${decimal(value, 2, 2)}/kg`;
 }
 
 /**

@@ -7,24 +7,40 @@ import { MoneyValue } from "@/components/primitives/money-value";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
 import { COBRANZAS } from "@/lib/fixtures";
+import { AgingCobranzas } from "@/components/operaciones/aging-cobranzas";
+import { riesgoDeCobranza } from "@/lib/inversor";
 import { filtrarYPaginar, opcionesDe } from "@/lib/tabla";
-import { formatOverdue, formatUSD } from "@/lib/format";
+import { formatOverdue } from "@/lib/format";
+import { monedaActual } from "@/lib/moneda-servidor";
 
 type Cobranza = (typeof COBRANZAS)[number];
 
 const columns: Column<Cobranza>[] = [
-  { key: "venta", header: "Venta", primary: true, cell: (c) => c.venta },
-  { key: "comprador", header: "Comprador", cell: (c) => c.comprador },
+  {
+    key: "venta",
+    header: "Venta",
+    sortable: true,
+    primary: true,
+    cell: (c) => c.venta,
+  },
+  {
+    key: "comprador",
+    header: "Comprador",
+    sortable: true,
+    cell: (c) => c.comprador,
+  },
   {
     key: "total",
     header: "Total",
     numeric: true,
+    sortable: true,
     cell: (c) => <MoneyValue value={c.total} />,
   },
   {
     key: "saldo",
     header: "Saldo",
     numeric: true,
+    sortable: true,
     cell: (c) => (
       <MoneyValue
         value={c.total - c.cobrado}
@@ -37,6 +53,7 @@ const columns: Column<Cobranza>[] = [
     key: "estado",
     header: "Estado",
     fullWidth: true,
+    sortable: true,
     cell: (c) =>
       c.diasVencida > 0 ? (
         <span className="bg-debt text-debt-foreground text-body-sm inline-block rounded-sm px-3 py-1.5 font-medium">
@@ -54,8 +71,9 @@ export default async function CobranzasPage(
   props: PageProps<"/operaciones/cobranzas">,
 ) {
   const params = await props.searchParams;
+  const { dinero } = await monedaActual();
 
-  const { filas, total, pagina, porPagina } = filtrarYPaginar(
+  const { filas, total, pagina, porPagina, orden } = filtrarYPaginar(
     COBRANZAS,
     params,
     {
@@ -67,6 +85,15 @@ export default async function CobranzasPage(
           valor: (c) => (c.diasVencida > 0 ? "vencida" : "cobrada"),
         },
       ],
+      ordenables: {
+        venta: (c) => c.venta,
+        comprador: (c) => c.comprador,
+        total: (c) => c.total,
+        saldo: (c) => c.total - c.cobrado,
+        // Por días vencidos, no por el texto del chip: lo que importa es qué
+        // tan atrasada está, y "Cobrada" ordena como cero días.
+        estado: (c) => c.diasVencida,
+      },
     },
   );
 
@@ -80,40 +107,48 @@ export default async function CobranzasPage(
     <div className="flex flex-col gap-6">
       <StatStrip>
         <StatRow cols={2}>
-          <Stat label="Saldo por cobrar" value={formatUSD(saldo)} unit="4 ventas" />
+          <Stat
+            label="Saldo por cobrar"
+            value={dinero(saldo)}
+            unit="4 ventas"
+          />
           <Stat
             tone="debt"
             label="Vencido"
-            value={formatUSD(vencido)}
+            value={dinero(vencido)}
             unit="2 ventas fuera de plazo"
           />
         </StatRow>
       </StatStrip>
 
+      {/* El total vencido no dice si el problema es un cliente o el sistema.
+          Los dos cortes —- antigüedad y comprador —- sí. */}
+      <AgingCobranzas riesgo={riesgoDeCobranza()} dinero={dinero} />
+
+      <DataTableToolbar
+        busqueda={{ placeholder: "Buscar comprador o venta" }}
+        filtros={[
+          {
+            key: "comprador",
+            label: "Comprador",
+            opciones: opcionesDe(COBRANZAS, (c) => c.comprador),
+          },
+          {
+            key: "estado",
+            label: "Estado",
+            opciones: [
+              { value: "vencida", label: "Vencida" },
+              { value: "cobrada", label: "Cobrada" },
+            ],
+          },
+        ]}
+      />
+
       <DataTable
         columns={columns}
         rows={filas}
         rowKey={(c) => c.venta}
-        toolbar={
-          <DataTableToolbar
-            busqueda={{ placeholder: "Buscar comprador o venta" }}
-            filtros={[
-              {
-                key: "comprador",
-                label: "Comprador",
-                opciones: opcionesDe(COBRANZAS, (c) => c.comprador),
-              },
-              {
-                key: "estado",
-                label: "Estado",
-                opciones: [
-                  { value: "vencida", label: "Vencida" },
-                  { value: "cobrada", label: "Cobrada" },
-                ],
-              },
-            ]}
-          />
-        }
+        orden={orden}
         pagination={
           <Pagination
             page={pagina}

@@ -17,8 +17,12 @@ import { formatDate } from "@/lib/format";
 /**
  * Selector de período del dashboard.
  *
- * Un único control arriba declara contra qué se compara todo lo de abajo, así
- * ninguna celda de la franja tiene que repetir "Julio 2026".
+ * Un único control arriba declara el período de todo lo de abajo, así ninguna
+ * celda de la franja tiene que repetir la fecha.
+ *
+ * No dice contra qué se compara. El rango es libre: elegido un par de fechas
+ * cualquiera, "vs. Julio 2026" pasa a ser mentira, y el delta de cada métrica
+ * ya se lee sin esa etiqueta.
  *
  * Es un rango y no una fecha suelta porque un período de dashboard SIEMPRE es
  * un rango, y porque el reporte de rentabilidad se va a filtrar por el mismo
@@ -32,8 +36,12 @@ export type PeriodSelectorProps = {
   /** Rango inicial. */
   desde: Date;
   hasta: Date;
-  /** Etiqueta del período con el que se compara. */
-  anterior: string;
+  /**
+   * `onDark` es la variante para --accent-deep, donde vive hoy: sobre esa
+   * superficie el control se dibuja con el borde y el texto en lima en vez de
+   * pintar un rectángulo blanco en el medio de la franja oscura.
+   */
+  tone?: "default" | "onDark";
   className?: string;
 };
 
@@ -47,7 +55,7 @@ function rotular(rango: DateRange | undefined): string {
 export function PeriodSelector({
   desde,
   hasta,
-  anterior,
+  tone = "default",
   className,
 }: PeriodSelectorProps) {
   const [rango, setRango] = useState<DateRange | undefined>({
@@ -55,16 +63,26 @@ export function PeriodSelector({
     to: hasta,
   });
 
+  const oscuro = tone === "onDark";
+
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", className)}>
+    <div
+      className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", className)}
+    >
       <Popover>
         <PopoverTrigger
           className={cn(
-            "border-border bg-background text-text-primary text-h2 inline-flex h-10 items-center gap-2 rounded-md border px-3",
-            "hover:border-border-strong focus-visible:border-accent-text focus-visible:outline-none",
+            "inline-flex items-center gap-2 rounded-md border",
+            oscuro
+              ? "border-accent-soft/40 text-accent-soft text-body-sm hover:border-accent-soft focus-visible:border-accent-soft h-9 px-3 focus-visible:outline-none"
+              : "border-border bg-background text-text-primary text-h2 hover:border-border-strong focus-visible:border-accent-text h-10 px-3 focus-visible:outline-none",
           )}
         >
-          <RiCalendarLine size={17} className="text-text-muted" aria-hidden />
+          <RiCalendarLine
+            size={oscuro ? 15 : 17}
+            className={oscuro ? "text-accent-soft" : "text-text-muted"}
+            aria-hidden
+          />
           <span data-numeric>{rotular(rango)}</span>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0">
@@ -79,7 +97,6 @@ export function PeriodSelector({
           />
         </PopoverContent>
       </Popover>
-      <span className="text-caption text-text-muted">vs. {anterior}</span>
     </div>
   );
 }

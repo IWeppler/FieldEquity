@@ -1,0 +1,37 @@
+{
+  "pages": [
+    { "id": "elegida", "name": "Opción A" },
+    { "id": "alternativa", "name": "Alternativa" }
+  ],
+  "artboards": [
+    { "file": "Main.dc.html", "page": "elegida", "x": 0, "y": 0, "w": 1440, "h": 1120, "title": "Dashboard — opción A" },
+    { "file": "Detalle.dc.html", "page": "alternativa", "x": 0, "y": 0, "w": 1136, "h": 1060, "title": "Capa operativa — no elegida" }
+  ],
+  "annotations": [
+    {
+      "id": "nota-elegida",
+      "page": "elegida",
+      "x": 0,
+      "y": -190,
+      "w": 660,
+      "text": "OPCIÓN A, con los tres ajustes pedidos.\n\n1. El selector subió a su propia banda arriba, junto a la fecha de cierre y la antigüedad del dato. La curva pasó de 8 meses a 8 trimestres para no contradecirla.\n\n2. El capital ahora incluye la tierra: 6.492.500 (campo 5.208.000 + hacienda 1.284.500). El retorno queda en 4,5%.\n\n3. Sin meta: la barra de progreso y el 10% anual salieron. En su lugar, el promedio de los cinco ejercicios."
+    },
+    {
+      "id": "nota-pendientes",
+      "page": "elegida",
+      "x": 700,
+      "y": -190,
+      "w": 520,
+      "text": "PARÁMETRO NUEVO, EL MÁS SENSIBLE DEL SISTEMA:\n\nValor del campo, hoy en USD 4.200/ha. No existe en ninguna parte de la app y mueve el retorno entero — a 3.500/ha el retorno sube a 5,2%; a 5.000/ha baja a 3,8%.\n\nHay que cargarlo en Configuración con su fecha de tasación, y decidir si el retorno se muestra con o sin apreciación de la tierra.\n\nLas demás cifras derivadas están calculadas sobre lib/fixtures.ts; las de producción son plausibles, no reales."
+    },
+    {
+      "id": "nota-alternativa",
+      "page": "alternativa",
+      "x": 0,
+      "y": -170,
+      "w": 620,
+      "text": "NO ELEGIDA. Queda acá por si sirve más adelante.\n\nEs la capa operativa plegable: cada número del campo con su impacto en dólares al lado (destete −44.400, kg/ha +18.230, costo/kg +9.720, precio −8.770), más el embudo de preñez a destete y el rodeo separado en capital productivo y recría."
+    }
+  ],
+  "launch": { "view": "canvas", "page": "elegida" }
+}

@@ -12,6 +12,10 @@
 
 export const FILAS_POR_PAGINA = 5;
 
+export type Direccion = "asc" | "desc";
+
+export type Orden = { key: string; dir: Direccion };
+
 export type ParamsTabla = {
   [key: string]: string | string[] | undefined;
 };
@@ -21,9 +25,20 @@ export type OpcionesTabla<T> = {
   buscarEn?: (row: T) => (string | number | null | undefined)[];
   /** Filtros exactos: la clave en la URL y de dónde sale el valor de la fila. */
   filtros?: { key: string; valor: (row: T) => string }[];
+  /**
+   * Columnas por las que se puede ordenar: la clave que viaja en `?orden=` y
+   * de dónde sale el valor comparable de la fila.
+   */
+  ordenables?: Record<string, (row: T) => string | number | null | undefined>;
+  /** Orden aplicado si la URL no pide ninguno. */
+  ordenPorDefecto?: Orden;
   porPagina?: number;
   claveBusqueda?: string;
   clavePagina?: string;
+  claveOrden?: string;
+  claveDireccion?: string;
+  /** false: devuelve TODAS las filas filtradas, sin cortarlas en páginas. */
+  paginar?: boolean;
 };
 
 export type ResultadoTabla<T> = {
@@ -32,6 +47,8 @@ export type ResultadoTabla<T> = {
   total: number;
   pagina: number;
   porPagina: number;
+  /** Orden aplicado, para que la cabecera pinte la flecha en la columna justa. */
+  orden: Orden | null;
 };
 
 function leer(params: ParamsTabla, key: string): string {
@@ -59,9 +76,14 @@ export function filtrarYPaginar<T>(
   const {
     buscarEn,
     filtros = [],
+    ordenables = {},
+    ordenPorDefecto,
     porPagina = FILAS_POR_PAGINA,
     claveBusqueda = "q",
     clavePagina = "pagina",
+    claveOrden = "orden",
+    claveDireccion = "dir",
+    paginar = true,
   } = opciones;
 
   let filas = [...rows];
@@ -81,6 +103,33 @@ export function filtrarYPaginar<T>(
     if (valor) filas = filas.filter((row) => f.valor(row) === valor);
   }
 
+  // Orden: primero lo que pide la URL, si no el default que declaró la página.
+  const keyPedida = leer(params, claveOrden);
+  const orden: Orden | null =
+    keyPedida && ordenables[keyPedida]
+      ? {
+          key: keyPedida,
+          dir: leer(params, claveDireccion) === "desc" ? "desc" : "asc",
+        }
+      : (ordenPorDefecto ?? null);
+
+  const valorDe = orden ? ordenables[orden.key] : undefined;
+  if (orden && valorDe) {
+    const signo = orden.dir === "desc" ? -1 : 1;
+    filas.sort((a, b) => {
+      const va = valorDe(a);
+      const vb = valorDe(b);
+      // Vacíos siempre al final, ordenes ascendente o descendente: una fila sin
+      // dato no es "la más chica", es una fila sin dato.
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      if (typeof va === "number" && typeof vb === "number")
+        return (va - vb) * signo;
+      return String(va).localeCompare(String(vb), "es-AR") * signo;
+    });
+  }
+
   const total = filas.length;
   const paginas = Math.max(1, Math.ceil(total / porPagina));
   const pedida = Number.parseInt(leer(params, clavePagina), 10);
@@ -89,12 +138,15 @@ export function filtrarYPaginar<T>(
     paginas,
   );
 
+  if (!paginar) return { filas, total, pagina: 1, porPagina: total, orden };
+
   const desde = (pagina - 1) * porPagina;
   return {
     filas: filas.slice(desde, desde + porPagina),
     total,
     pagina,
     porPagina,
+    orden,
   };
 }
 

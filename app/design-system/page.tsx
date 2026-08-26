@@ -1,7 +1,13 @@
 import type { CSSProperties } from "react";
+import { MonedaProvider } from "@/components/moneda/moneda-provider";
 import { RiPriceTag3Line } from "@remixicon/react";
 
-import { StatStrip, StatRow, Stat, StatHero } from "@/components/primitives/stat-strip";
+import {
+  StatStrip,
+  StatRow,
+  Stat,
+  StatHero,
+} from "@/components/primitives/stat-strip";
 import { PeriodSelector } from "@/components/primitives/period-selector";
 import { PatrimonioChart } from "@/components/charts/patrimonio-chart";
 import { SerieOComparacion } from "@/components/charts/serie-o-comparacion";
@@ -23,7 +29,7 @@ import {
   formatKg,
   formatPercent,
   formatPricePerKg,
-  formatUSD,
+  formatMoneda,
 } from "@/lib/format";
 
 export const metadata = {
@@ -177,18 +183,77 @@ const SEMANTIC = [
   },
 ];
 
-
 const TYPE_SCALE = [
-  { token: "metric-xl", size: 56, tracking: "-0.028em", weight: 600, use: "Valuación principal del dashboard" },
-  { token: "metric", size: 44, tracking: "-0.024em", weight: 600, use: "Números de valuación" },
-  { token: "display", size: 34, tracking: "-0.02em", weight: 600, use: "Título de pantalla" },
-  { token: "h1", size: 26, tracking: "-0.015em", weight: 600, use: "Encabezado de sección" },
-  { token: "h2", size: 20, tracking: "-0.011em", weight: 600, use: "Título de card" },
-  { token: "h3", size: 17, tracking: "-0.006em", weight: 600, use: "Subtítulo" },
-  { token: "body", size: 15, tracking: "0", weight: 400, use: "Texto corriente" },
-  { token: "body-sm", size: 13, tracking: "0.002em", weight: 400, use: "Celda de tabla" },
-  { token: "caption", size: 12, tracking: "0.01em", weight: 500, use: "Metadato" },
-  { token: "label", size: 11, tracking: "0.09em", weight: 600, use: "Label en mayúsculas" },
+  {
+    token: "metric-xl",
+    size: 56,
+    tracking: "-0.028em",
+    weight: 600,
+    use: "Valuación principal del dashboard",
+  },
+  {
+    token: "metric",
+    size: 44,
+    tracking: "-0.024em",
+    weight: 600,
+    use: "Números de valuación",
+  },
+  {
+    token: "display",
+    size: 34,
+    tracking: "-0.02em",
+    weight: 600,
+    use: "Título de pantalla",
+  },
+  {
+    token: "h1",
+    size: 26,
+    tracking: "-0.015em",
+    weight: 600,
+    use: "Encabezado de sección",
+  },
+  {
+    token: "h2",
+    size: 20,
+    tracking: "-0.011em",
+    weight: 600,
+    use: "Título de card",
+  },
+  {
+    token: "h3",
+    size: 17,
+    tracking: "-0.006em",
+    weight: 600,
+    use: "Subtítulo",
+  },
+  {
+    token: "body",
+    size: 15,
+    tracking: "0",
+    weight: 400,
+    use: "Texto corriente",
+  },
+  {
+    token: "body-sm",
+    size: 13,
+    tracking: "0.002em",
+    weight: 400,
+    use: "Celda de tabla",
+  },
+  {
+    token: "caption",
+    size: 12,
+    tracking: "0.01em",
+    weight: 500,
+    use: "Metadato",
+  },
+  {
+    token: "label",
+    size: 11,
+    tracking: "0.09em",
+    weight: 600,
+    use: "Label en mayúsculas",
+  },
 ];
 
 /* ---------------------------------------------------------------------- */
@@ -267,7 +332,9 @@ function Ratio({
   const value = contrast(fg, bg);
   const pass = grade(value, kind);
   return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: "var(--space-2)" }}>
+    <div
+      style={{ display: "flex", alignItems: "baseline", gap: "var(--space-2)" }}
+    >
       <span style={{ ...mono, color: "var(--text-primary)" }}>
         {value.toFixed(2)}:1
       </span>
@@ -279,7 +346,9 @@ function Ratio({
       >
         {pass}
       </span>
-      <span style={{ fontSize: "var(--text-caption)", color: "var(--text-muted)" }}>
+      <span
+        style={{ fontSize: "var(--text-caption)", color: "var(--text-muted)" }}
+      >
         {caption}
       </span>
     </div>
@@ -306,7 +375,11 @@ const demoColumns: Column<VentaDemo>[] = [
     key: "kilos",
     header: "Kilos",
     numeric: true,
-    cell: (v) => <span data-numeric>{formatKg(v.kilos, { unit: false, decimals: 0 })}</span>,
+    cell: (v) => (
+      <span data-numeric>
+        {formatKg(v.kilos, { unit: false, decimals: 0 })}
+      </span>
+    ),
   },
   {
     key: "precio",
@@ -322,8 +395,16 @@ const demoColumns: Column<VentaDemo>[] = [
   },
 ];
 
+/**
+ * El design system no pasa por el shell de la app, así que no hereda su moneda.
+ * Se envuelve con una cotización fija: acá lo que importa es cómo se ve un
+ * importe, no cuánto vale.
+ */
+/** Los importes de esta página se muestran en pesos, como el resto del sistema. */
+const dinero = (valor: number) => formatMoneda(valor * 1525, "ARS");
+
 export default function DesignSystemPage() {
-  return (
+  const pagina = (
     <main
       style={{
         maxWidth: "1120px",
@@ -390,7 +471,9 @@ export default function DesignSystemPage() {
             },
           ].map((m) => (
             <div key={m.label} style={{ ...card, padding: "var(--space-5)" }}>
-              <p style={{ ...label, marginBottom: "var(--space-3)" }}>{m.label}</p>
+              <p style={{ ...label, marginBottom: "var(--space-3)" }}>
+                {m.label}
+              </p>
               <p
                 style={{
                   fontSize: m.size,
@@ -514,7 +597,9 @@ export default function DesignSystemPage() {
                     {c.hex}
                   </code>
                   {c.fixed ? (
-                    <span style={{ ...label, color: "var(--text-muted)" }}>fijo</span>
+                    <span style={{ ...label, color: "var(--text-muted)" }}>
+                      fijo
+                    </span>
                   ) : (
                     <span style={{ ...label, color: "var(--accent-text)" }}>
                       completado
@@ -607,7 +692,9 @@ export default function DesignSystemPage() {
                       flexWrap: "wrap",
                     }}
                   >
-                    <code style={{ ...mono, fontSize: "13px", fontWeight: 600 }}>
+                    <code
+                      style={{ ...mono, fontSize: "13px", fontWeight: 600 }}
+                    >
                       {c.token}
                     </code>
                     <code style={{ ...mono, color: "var(--text-secondary)" }}>
@@ -804,7 +891,9 @@ export default function DesignSystemPage() {
                   marginBottom: "var(--space-2)",
                 }}
               >
-                <code style={{ ...mono, fontWeight: 600 }}>--text-{t.token}</code>
+                <code style={{ ...mono, fontWeight: 600 }}>
+                  --text-{t.token}
+                </code>
                 <code style={{ ...mono, color: "var(--text-muted)" }}>
                   {t.size}px · {t.weight} · tracking {t.tracking}
                 </code>
@@ -891,7 +980,9 @@ export default function DesignSystemPage() {
           </div>
 
           <div style={{ ...card, padding: "var(--space-5)" }}>
-            <p style={{ ...label, marginBottom: "var(--space-4)" }}>Elevación</p>
+            <p style={{ ...label, marginBottom: "var(--space-4)" }}>
+              Elevación
+            </p>
             <div style={{ display: "grid", gap: "var(--space-5)" }}>
               {[
                 ["--elev-1", "Cards, filas, inputs"],
@@ -927,28 +1018,30 @@ export default function DesignSystemPage() {
               Espaciado · base 4px
             </p>
             <div style={{ display: "grid", gap: "var(--space-2)" }}>
-              {["1", "2", "3", "4", "5", "6", "8", "10", "12", "16"].map((n) => (
-                <div
-                  key={n}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "var(--space-3)",
-                  }}
-                >
+              {["1", "2", "3", "4", "5", "6", "8", "10", "12", "16"].map(
+                (n) => (
                   <div
+                    key={n}
                     style={{
-                      width: `var(--space-${n})`,
-                      height: "12px",
-                      background: "var(--accent-soft)",
-                      flex: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-3)",
                     }}
-                  />
-                  <code style={{ ...mono, color: "var(--text-muted)" }}>
-                    --space-{n}
-                  </code>
-                </div>
-              ))}
+                  >
+                    <div
+                      style={{
+                        width: `var(--space-${n})`,
+                        height: "12px",
+                        background: "var(--accent-soft)",
+                        flex: "none",
+                      }}
+                    />
+                    <code style={{ ...mono, color: "var(--text-muted)" }}>
+                      --space-{n}
+                    </code>
+                  </div>
+                ),
+              )}
             </div>
           </div>
         </div>
@@ -982,7 +1075,10 @@ export default function DesignSystemPage() {
           Media Luna. Sin lógica: todo sale de{" "}
           <code style={{ ...mono }}>lib/fixtures.ts</code>. El shell navegable
           está en{" "}
-          <a href="/dashboard" style={{ color: "var(--accent-text)", fontWeight: 500 }}>
+          <a
+            href="/dashboard"
+            style={{ color: "var(--accent-text)", fontWeight: 500 }}
+          >
             /dashboard
           </a>
           .
@@ -991,26 +1087,44 @@ export default function DesignSystemPage() {
 
       <Section
         title="StatStrip"
-        lead="Una franja continua con un solo borde externo y hairlines adentro. Reemplaza a la grilla de tarjetas: seis cards con borde, radio y sombra propios compiten entre sí y no dejan leer ninguna. La comparación de período vive arriba, en el selector, no repetida por celda."
+        lead="Una franja continua con un solo borde externo y hairlines adentro. Reemplaza a la grilla de tarjetas: seis cards con borde, radio y sombra propios compiten entre sí y no dejan leer ninguna. El período vive arriba, en el selector, no repetido por celda."
       >
         <div style={{ marginBottom: "var(--space-4)" }}>
           <PeriodSelector
             desde={new Date(2026, 7, 1)}
             hasta={new Date(2026, 7, 31)}
-            anterior={RESUMEN.periodoAnterior}
           />
         </div>
         <StatStrip>
           <StatHero
             label="Patrimonio bajo gestión"
-            value={formatUSD(RESUMEN.valuacion)}
+            value={dinero(RESUMEN.valuacion)}
             delta={RESUMEN.valuacionDelta}
           />
           <StatRow cols={4}>
-            <Stat label="Ingresos" value={formatUSD(RESUMEN.ingresos)} delta={RESUMEN.ingresosDelta} />
-            <Stat label="Gastos" value={formatUSD(RESUMEN.gastos)} delta={RESUMEN.gastosDelta} deltaInverted />
-            <Stat label="Existencia" value={formatHead(RESUMEN.cabezas)} delta={RESUMEN.cabezasDelta} unit="cabezas" />
-            <Stat tone="debt" label="Cobranza vencida" value={formatUSD(RESUMEN.cobranzaVencida)} unit="47 días" />
+            <Stat
+              label="Ingresos"
+              value={dinero(RESUMEN.ingresos)}
+              delta={RESUMEN.ingresosDelta}
+            />
+            <Stat
+              label="Gastos"
+              value={dinero(RESUMEN.gastos)}
+              delta={RESUMEN.gastosDelta}
+              deltaInverted
+            />
+            <Stat
+              label="Existencia"
+              value={formatHead(RESUMEN.cabezas)}
+              delta={RESUMEN.cabezasDelta}
+              unit="cabezas"
+            />
+            <Stat
+              tone="debt"
+              label="Cobranza vencida"
+              value={dinero(RESUMEN.cobranzaVencida)}
+              unit="47 días"
+            />
           </StatRow>
         </StatStrip>
         <p
@@ -1023,8 +1137,9 @@ export default function DesignSystemPage() {
         >
           Gastos lleva <code style={{ ...mono }}>deltaInverted</code>: subir es
           malo, así que el +11,6% va en rojo. Un gasto que crece pintado de
-          verde le miente a quien lee. El tono <code style={{ ...mono }}>debt</code>{" "}
-          usa el par de cobranza vencida, no danger: es un estado del negocio.
+          verde le miente a quien lee. El tono{" "}
+          <code style={{ ...mono }}>debt</code> usa el par de cobranza vencida,
+          no danger: es un estado del negocio.
         </p>
       </Section>
 
@@ -1043,8 +1158,11 @@ export default function DesignSystemPage() {
             titulo="Con 8 meses — gráfico"
             serie={HISTORIA_MENSUAL}
             valor={(p) => p.patrimonio}
-            formato={formatUSD}
-            etiquetas={{ actual: RESUMEN.periodo, anterior: RESUMEN.periodoAnterior }}
+            formato={dinero}
+            etiquetas={{
+              actual: RESUMEN.periodo,
+              anterior: RESUMEN.periodoAnterior,
+            }}
           >
             <PatrimonioChart serie={HISTORIA_MENSUAL} />
           </SerieOComparacion>
@@ -1053,8 +1171,11 @@ export default function DesignSystemPage() {
             titulo="Con 2 meses — comparación"
             serie={HISTORIA_ESCASA}
             valor={(p) => p.patrimonio}
-            formato={formatUSD}
-            etiquetas={{ actual: RESUMEN.periodo, anterior: RESUMEN.periodoAnterior }}
+            formato={dinero}
+            etiquetas={{
+              actual: RESUMEN.periodo,
+              anterior: RESUMEN.periodoAnterior,
+            }}
           >
             <PatrimonioChart serie={HISTORIA_ESCASA} />
           </SerieOComparacion>
@@ -1076,10 +1197,22 @@ export default function DesignSystemPage() {
             <tbody>
               {[
                 ["Valuación del rodeo", <MoneyValue key="a" value={1284500} />],
-                ["Venta con centavos", <MoneyValue key="b" value={38455.5} decimals={2} />],
-                ["Variación positiva", <MoneyValue key="c" value={12400} tone="positive" signed />],
-                ["Saldo vencido", <MoneyValue key="d" value={84300} tone="debt" />],
-                ["Resultado negativo", <MoneyValue key="e" value={-6400} tone="negative" />],
+                [
+                  "Venta con centavos",
+                  <MoneyValue key="b" value={38455.5} decimals={2} />,
+                ],
+                [
+                  "Variación positiva",
+                  <MoneyValue key="c" value={12400} tone="positive" signed />,
+                ],
+                [
+                  "Saldo vencido",
+                  <MoneyValue key="d" value={84300} tone="debt" />,
+                ],
+                [
+                  "Resultado negativo",
+                  <MoneyValue key="e" value={-6400} tone="negative" />,
+                ],
                 ["Rodeo completo", <HeadCount key="f" head={1847} />],
                 ["Lote con peso", <HeadCount key="g" head={42} kg={17640} />],
                 ["Una sola", <HeadCount key="h" head={1} kg={431.2} />],
@@ -1168,13 +1301,11 @@ export default function DesignSystemPage() {
               marginBottom: "var(--space-6)",
             }}
           >
-            <code style={{ ...mono }}>size=&quot;field&quot;</code> mide 56px: es
-            el que va en mobile y en cualquier acción de carga.
+            <code style={{ ...mono }}>size=&quot;field&quot;</code> mide 56px:
+            es el que va en mobile y en cualquier acción de carga.
           </p>
 
-          <p style={{ ...label, marginBottom: "var(--space-4)" }}>
-            Campos
-          </p>
+          <p style={{ ...label, marginBottom: "var(--space-4)" }}>Campos</p>
           <div
             style={{
               display: "grid",
@@ -1182,11 +1313,18 @@ export default function DesignSystemPage() {
               gap: "var(--space-5)",
             }}
           >
-            <Field label="Cabezas" htmlFor="ds-cabezas" hint="Solo números enteros">
+            <Field
+              label="Cabezas"
+              htmlFor="ds-cabezas"
+              hint="Solo números enteros"
+            >
               <Input id="ds-cabezas" inputMode="numeric" defaultValue="42" />
             </Field>
             <Field label="Comprador" htmlFor="ds-comprador">
-              <Input id="ds-comprador" placeholder="Frigorífico, consignataria…" />
+              <Input
+                id="ds-comprador"
+                placeholder="Frigorífico, consignataria…"
+              />
             </Field>
             <Field
               label="Precio por kilo"
@@ -1210,5 +1348,15 @@ export default function DesignSystemPage() {
         Fundaciones únicamente. Sin pantallas todavía.
       </footer>
     </main>
+  );
+
+  return (
+    <MonedaProvider
+      inicial="ARS"
+      tipoCambio={1525}
+      fechaTipoCambio="2026-08-24"
+    >
+      {pagina}
+    </MonedaProvider>
   );
 }

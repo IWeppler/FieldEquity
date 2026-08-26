@@ -1,9 +1,12 @@
 "use client";
 
+import { RiLogoutBoxRLine } from "@remixicon/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { cerrarSesion } from "@/app/login/acciones";
 import { AREAS, isActive } from "./nav-config";
-import { ESTABLECIMIENTO } from "@/lib/fixtures";
+import { useSidebarCollapse } from "./sidebar-collapse";
+import { EXPLOTACION } from "@/lib/fixtures";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,20 +16,45 @@ import { cn } from "@/lib/utils";
  * Desktop es la superficie de CARGA del Administrador. Las cuatro áreas están
  * siempre a la vista, sin menús que haya que descubrir, y cada una lleva
  * escrito para qué sirve en lenguaje del campo.
+ *
+ * Plegado (desde el botón del navbar) quedan solo los iconos: se pierde la
+ * explicación, no la navegación. Las áreas siguen todas visibles y en el mismo
+ * orden, así que la posición aprendida sigue valiendo.
  */
-export function SidebarNav() {
+export type UsuarioSidebar = { nombre: string; rol: string };
+
+export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
   const pathname = usePathname();
+  const { collapsed } = useSidebarCollapse();
 
   return (
-    <aside className="bg-surface border-border hidden h-dvh w-[264px] shrink-0 flex-col border-r lg:flex">
-      <div className="border-border border-b px-5 py-6">
-        <p className="text-label text-text-muted uppercase">FieldEquity</p>
-        <p className="text-h2 text-text-primary mt-2">
-          {ESTABLECIMIENTO.nombre}
-        </p>
-        <p className="text-body-sm text-text-muted mt-0.5">
-          {ESTABLECIMIENTO.ubicacion}
-        </p>
+    <aside
+      className={cn(
+        "bg-sidebar border-border hidden h-dvh shrink-0 flex-col border-r transition-[width] duration-200 lg:flex",
+        collapsed ? "w-[72px]" : "w-[264px]",
+      )}
+    >
+      <div
+        className={cn(
+          "border-border flex h-14 shrink-0 items-center border-b",
+          collapsed ? "justify-center px-2" : "px-5",
+        )}
+      >
+        {collapsed ? (
+          <span
+            className="text-label text-text-muted uppercase"
+            title={`FieldEquity · ${EXPLOTACION.nombre}`}
+          >
+            FE
+          </span>
+        ) : (
+          <div className="min-w-0">
+            <p className="text-label text-text-muted uppercase">FieldEquity</p>
+            <p className="text-body-sm text-text-primary truncate">
+              {EXPLOTACION.nombre}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* min-h-0 + overflow-y-auto: si algún día hay más áreas que alto de
@@ -43,8 +71,14 @@ export function SidebarNav() {
               <Link
                 href={area.href}
                 aria-current={active ? "page" : undefined}
+                title={
+                  collapsed ? `${area.label} · ${area.question}` : undefined
+                }
                 className={cn(
-                  "flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors",
+                  "flex rounded-md transition-colors",
+                  collapsed
+                    ? "items-center justify-center p-2.5"
+                    : "items-start gap-3 px-3 py-2.5",
                   active
                     ? "bg-background text-text-primary shadow-elev-1"
                     : "text-text-secondary hover:bg-background/60",
@@ -53,20 +87,25 @@ export function SidebarNav() {
                 <Icon
                   size={20}
                   className={cn(
-                    "mt-0.5 shrink-0",
+                    "shrink-0",
+                    !collapsed && "mt-0.5",
                     active ? "text-accent-text" : "text-text-muted",
                   )}
                   aria-hidden
                 />
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-body font-medium">{area.label}</span>
-                  <span className="text-caption text-text-muted">
-                    {area.question}
+                {collapsed ? (
+                  <span className="sr-only">{area.label}</span>
+                ) : (
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-body font-medium">{area.label}</span>
+                    <span className="text-caption text-text-muted">
+                      {area.question}
+                    </span>
                   </span>
-                </span>
+                )}
               </Link>
 
-              {active && area.sub && (
+              {!collapsed && active && area.sub && (
                 <ul className="border-border mt-1 mb-1 ml-[26px] flex flex-col border-l pl-3">
                   {area.sub.map((item) => {
                     const subActive = isActive(pathname, item.href);
@@ -94,9 +133,47 @@ export function SidebarNav() {
         })}
       </nav>
 
-      <div className="border-border border-t px-5 py-4">
-        <p className="text-label text-text-muted uppercase">Sesión</p>
-        <p className="text-body-sm text-text-primary mt-1">Administrador</p>
+      {/* Abajo de todo, fijo: quién está adentro y cómo salir. Es lo último
+          que se busca, así que ocupa el borde inferior y no la lista. */}
+      <div
+        className={cn(
+          "border-border shrink-0 border-t",
+          collapsed
+            ? "flex justify-center p-2"
+            : "flex flex-col gap-3 px-5 py-4",
+        )}
+      >
+        {!collapsed && (
+          <div className="min-w-0">
+            <p className="text-body-sm text-text-primary truncate font-medium">
+              {usuario.nombre}
+            </p>
+            <p className="text-caption text-text-muted truncate">
+              {usuario.rol}
+            </p>
+          </div>
+        )}
+
+        {/* Server Action: la sesión de Supabase vive en cookies httpOnly, así
+            que cerrarla es del lado del servidor y no desde el navegador. */}
+        <button
+          type="button"
+          onClick={() => cerrarSesion()}
+          title={collapsed ? "Cerrar sesión" : undefined}
+          className={cn(
+            "text-text-secondary hover:bg-background hover:text-text-primary flex items-center rounded-md transition-colors",
+            collapsed
+              ? "size-9 justify-center"
+              : "text-body-sm h-9 justify-start gap-2 px-2 -mx-2",
+          )}
+        >
+          <RiLogoutBoxRLine size={18} className="shrink-0" aria-hidden />
+          {collapsed ? (
+            <span className="sr-only">Cerrar sesión</span>
+          ) : (
+            <span>Cerrar sesión</span>
+          )}
+        </button>
       </div>
     </aside>
   );
