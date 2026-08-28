@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { FilaCSV } from "@/lib/importacion/csv";
+import { tipoCambioVigente } from "@/lib/tipo-cambio";
 import {
   normalizar,
   plantillaDe,
@@ -71,10 +72,23 @@ function conSigno(tipo: string, cantidad: number): number {
   return tipo === "muerte" ? -Math.abs(cantidad) : Math.abs(cantidad);
 }
 
+/**
+ * En qué moneda vienen los importes de la planilla.
+ *
+ * Lo tiene que declarar quien sube el archivo: una planilla de 2022 en pesos y
+ * otra de 2026 en dólares se ven idénticas, y adivinar por la magnitud del
+ * número es exactamente cómo se arruina una serie de cinco años.
+ *
+ * Si viene en pesos se guarda el monto TAL CUAL, con la cotización del día de
+ * cada operación: los dólares se derivan de ahí y no del cambio de hoy.
+ */
+export type MonedaPlanilla = "ARS" | "USD";
+
 export async function confirmarImportacion(
   tipo: TipoImportacion,
   archivo: string,
   filas: FilaCSV[],
+  monedaPlanilla: MonedaPlanilla = "USD",
 ): Promise<Resultado> {
   const { user, rol } = await sesionActual();
   if (!user) return { ok: false, error: "Hay que entrar al sistema." };
@@ -117,6 +131,27 @@ export async function confirmarImportacion(
   }
 
   const v = validadas.map((f) => f.valores);
+
+  // La cotización con la que se convierte lo que viene en pesos. Se sella en
+  // cada fila: si mañana cambia el criterio, estas operaciones siguen valiendo
+  // lo que valían.
+  const cotizacion =
+    monedaPlanilla === "ARS" ? await tipoCambioVigente(supabase) : null;
+
+  if (monedaPlanilla === "ARS" && !cotizacion) {
+    await supabase.from("importaciones").delete().eq("id", lote.id);
+    return {
+      ok: false,
+      error:
+        "La planilla viene en pesos y no hay cotización cargada. Traé el dólar desde Configuración y volvé a importar: sin tipo de cambio, esos importes no se pueden convertir nunca más.",
+    };
+  }
+
+  const dinero = {
+    moneda_original: monedaPlanilla,
+    tipo_cambio_snapshot: cotizacion?.valor ?? null,
+    fuente_conversion: cotizacion?.fuente ?? null,
+  };
   const idDe = (
     catalogo: "categorias" | "potreros" | "rubros",
     nombre: string,
@@ -139,6 +174,7 @@ export async function confirmarImportacion(
         total: Number(f.kilos) * Number(f.precio_por_kg),
         comision: f.comision ? Number(f.comision) : 0,
         comprador: f.comprador || null,
+        ...dinero,
       })),
     );
     error = e?.message ?? null;
@@ -155,6 +191,7 @@ export async function confirmarImportacion(
         precio_por_kg: Number(f.precio_por_kg),
         total: Number(f.kilos) * Number(f.precio_por_kg),
         vendedor: f.vendedor || null,
+        ...dinero,
       })),
     );
     error = e?.message ?? null;
@@ -170,6 +207,7 @@ export async function confirmarImportacion(
         monto: Number(f.monto),
         // Vacío hereda el tipo del rubro; solo se guarda la excepción.
         tipo: f.tipo || null,
+        ...dinero,
       })),
     );
     error = e?.message ?? null;
@@ -190,6 +228,21 @@ export async function confirmarImportacion(
           ? idDe("potreros", f.potrero_destino)
           : null,
         nota: f.nota || null,
+      })),
+    );
+    error = e?.message ?? null;
+  }
+
+  if (tipo === "existencias") {
+    const { error: e } = await supabase.from("existencias").insert(
+      v.map((f) => ({
+        importacion_id: lote.id,
+        fecha: f.fecha,
+        categoria_id: idDe("categorias", f.categoria),
+        potrero_id: f.potrero ? idDe("potreros", f.potrero) : null,
+        cabezas: Number(f.cabezas),
+        peso_promedio: f.peso_promedio ? Number(f.peso_promedio) : null,
+        tipo: f.tipo || "conteo",
       })),
     );
     error = e?.message ?? null;

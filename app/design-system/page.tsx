@@ -22,7 +22,7 @@ import {
   VENTAS,
   HISTORIA_MENSUAL,
   HISTORIA_ESCASA,
-} from "@/lib/fixtures";
+} from "@/lib/muestra";
 import {
   formatDate,
   formatHead,

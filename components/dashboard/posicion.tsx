@@ -37,19 +37,28 @@ export function DescomposicionDelRetorno({
         {/* Las dos barras se escalan contra el total: el largo dice qué parte
             del retorno explicó cada cosa. */}
         <FilaProporcion
+          label="Ganadería"
+          labelWidth="w-32"
+          proporcion={d.total !== 0 ? d.operacion / d.total : 0}
+          value={formatPercent(d.operacion, 1)}
+          trailing={formatPercent(d.total !== 0 ? d.operacion / d.total : 0, 0)}
+        />
+        {/* El alquiler es una fuente propia y no "otros ingresos": rinde
+            neto, sin clima y sin capital inmovilizado en hacienda. */}
+        <FilaProporcion
+          label="Alquiler"
+          labelWidth="w-32"
+          proporcion={d.total !== 0 ? d.alquiler / d.total : 0}
+          value={formatPercent(d.alquiler, 1)}
+          trailing={formatPercent(d.total !== 0 ? d.alquiler / d.total : 0, 0)}
+        />
+        <FilaProporcion
           label="Tierra"
-          labelWidth="w-28"
+          labelWidth="w-32"
           proporcion={d.total !== 0 ? d.tierra / d.total : 0}
           value={formatPercent(d.tierra, 1)}
           trailing={formatPercent(d.parteDeLaTierra, 0)}
           atenuada
-        />
-        <FilaProporcion
-          label="Ganadería"
-          labelWidth="w-28"
-          proporcion={d.total !== 0 ? d.operacion / d.total : 0}
-          value={formatPercent(d.operacion, 1)}
-          trailing={formatPercent(1 - d.parteDeLaTierra, 0)}
         />
       </div>
 
@@ -59,8 +68,12 @@ export function DescomposicionDelRetorno({
           <strong className="text-text-primary font-semibold">
             {dolares(d.apreciacionTierra)}
           </strong>{" "}
-          sin que nadie criara una vaca. Lo que aportó administrar el campo es
-          el otro pedazo: {formatPercent(d.operacion, 1)} sobre el capital.
+          sin que nadie criara una vaca, y el alquiler dejó{" "}
+          <strong className="text-text-primary font-semibold">
+            {dolares(d.renta)}.
+          </strong>{" "}
+          Lo que aportó administrar el rodeo es el{" "}
+          {formatPercent(d.operacion, 1)} sobre el capital.
         </p>
       </div>
 
@@ -115,8 +128,7 @@ export function PanelLiquidez({
       <div className="border-border border-t px-4 py-3">
         <p className="text-body-sm text-text-secondary">
           Los vientres son capital de trabajo, no mercadería: venderlos deja al
-          campo sin terneros el año que viene. La tierra no se vende sin vender
-          el negocio.
+          campo sin terneros el año que viene.
         </p>
       </div>
 
@@ -287,7 +299,7 @@ export function PerfilDeRiesgo({
         </div>
         <p className="text-caption text-text-muted mt-2">
           El patrimonio puede crecer sin que salga plata: la ganancia queda en
-          forma de más vacas caminando.
+          forma de más vacas.
         </p>
       </div>
     </Panel>

@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 import { FormularioLogin } from "@/components/auth/formulario-login";
-import { EXPLOTACION } from "@/lib/fixtures";
+import { EXPLOTACION } from "@/lib/dominio";
 
 /**
  * Entrada al sistema, en dos paneles.

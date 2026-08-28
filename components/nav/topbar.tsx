@@ -6,8 +6,7 @@ import { usePathname } from "next/navigation";
 import { SwitchMoneda } from "@/components/moneda/switch-moneda";
 import { areaForPath } from "./nav-config";
 import { useSidebarCollapse } from "./sidebar-collapse";
-import { hectareasPropias } from "@/lib/campos";
-import { CAMPOS, EXPLOTACION } from "@/lib/fixtures";
+import { EXPLOTACION } from "@/lib/dominio";
 import { formatDate, formatHead } from "@/lib/format";
 import type { TipoCambioVigente } from "@/lib/tipo-cambio";
 
@@ -23,8 +22,14 @@ import type { TipoCambioVigente } from "@/lib/tipo-cambio";
  */
 export function Topbar({
   tipoCambio,
+  campos,
+  hectareas,
 }: {
   tipoCambio: TipoCambioVigente | null;
+  /** Cuántos campos hay cargados. Antes salía de un fixture. */
+  campos: number;
+  /** Hectáreas propias, de la base. */
+  hectareas: number;
 }) {
   const pathname = usePathname();
   const area = areaForPath(pathname);
@@ -63,8 +68,7 @@ export function Topbar({
           cifra en dólares de cualquier pantalla se convirtió con ese número:
           si está viejo, conviene verlo antes de leer los importes. */}
       <p className="text-caption text-text-muted ml-auto hidden shrink-0 truncate xl:block">
-        {EXPLOTACION.nombre} · {CAMPOS.length} campos ·{" "}
-        {formatHead(hectareasPropias(CAMPOS))} ha ·{" "}
+        {EXPLOTACION.nombre} · {campos} campos · {formatHead(hectareas)} ha ·{" "}
         {tipoCambio ? (
           <>
             <span data-numeric>{tipoCambio.valor.toLocaleString("es-AR")}</span>{" "}

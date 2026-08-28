@@ -99,16 +99,33 @@ function collectNumericExtents(
   return { minValue, maxValue };
 }
 
+/**
+ * De dónde arranca el eje Y.
+ *
+ * `"zero"` es el default y no se negocia cuando el largo de la marca ES el
+ * valor: en barras, cortar el eje miente. `"auto"` encuadra el rango de los
+ * datos y solo vale para líneas, donde lo que se lee es la forma. Una serie de
+ * valuación que va de 1,2M a 1,6M dibujada desde cero gasta tres cuartos del
+ * alto en espacio vacío y aplasta cinco años de historia en una franja fina.
+ */
+export type YBaseline = "zero" | "auto";
+
 function resolveTimeSeriesYDomain(
   data: Record<string, unknown>[],
   dataKeys: string[],
   yScaleDomainMax: number | undefined,
+  yBaseline: YBaseline = "zero",
 ): [number, number] {
   if (yScaleDomainMax != null && yScaleDomainMax > 0) {
     return [0, yScaleDomainMax * 1.1];
   }
 
   const { minValue, maxValue } = collectNumericExtents(data, dataKeys);
+
+  if (yBaseline === "auto" && maxValue > minValue) {
+    const padding = (maxValue - minValue) * 0.15;
+    return [minValue - padding, maxValue + padding];
+  }
 
   if (minValue >= 0) {
     const top = maxValue <= 0 ? 100 : maxValue * 1.1;
@@ -153,6 +170,8 @@ export interface TimeSeriesChartInnerProps {
   composedStackGap?: number;
   /** When set, drives the y-axis max instead of scanning `lines` (e.g. stacked bar totals). */
   yScaleDomainMax?: number;
+  /** Ancla del eje Y. Ver `YBaseline`. Default: `"zero"`. */
+  yBaseline?: YBaseline;
   /** Loading vs ready — drives chart phase until transition orchestration lands. */
   chartStatus?: ChartStatus;
   loadingLabel?: string;
@@ -198,6 +217,7 @@ const TimeSeriesChartCore = memo(function TimeSeriesChartCore({
   composedStackOffsets,
   composedStackGap,
   yScaleDomainMax,
+  yBaseline = "zero",
   chartStatus = DEFAULT_CHART_STATUS,
   loadingLabel,
   yDomainTween = true,
@@ -220,9 +240,14 @@ const TimeSeriesChartCore = memo(function TimeSeriesChartCore({
         usesDefaultOnly && yScaleDomainMax != null
           ? yScaleDomainMax
           : undefined;
-      return resolveTimeSeriesYDomain(sourceData, dataKeys, domainMax);
+      return resolveTimeSeriesYDomain(
+        sourceData,
+        dataKeys,
+        domainMax,
+        yBaseline,
+      );
     },
-    [lines, yScaleDomainMax],
+    [lines, yBaseline, yScaleDomainMax],
   );
 
   const skeletonData = useMemo(() => {

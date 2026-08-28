@@ -24,7 +24,10 @@ import {
   resolveRestingChartPhase,
 } from "./chart-phase";
 import { Line, type LineProps } from "./line";
-import { TimeSeriesChartInner } from "./time-series-chart-shell";
+import {
+  TimeSeriesChartInner,
+  type YBaseline,
+} from "./time-series-chart-shell";
 
 export interface LineChartProps {
   /** Data array - each item should have a date field and numeric values */
@@ -51,6 +54,12 @@ export interface LineChartProps {
   yDomainTweenDuration?: number;
   /** Animate y-domain when status or target domain changes. Default: true */
   yDomainTween?: boolean;
+  /**
+   * Dónde arranca el eje Y: `"zero"` (default) o `"auto"`, que encuadra el
+   * rango de los datos para que una serie de variación chica no quede
+   * aplastada contra el borde superior.
+   */
+  yBaseline?: YBaseline;
   /** Visible x-domain for brush zoom. */
   xDomain?: [Date, Date];
   /** Full dataset length for x-scale padding when `xDomain` is set. */
@@ -151,6 +160,7 @@ interface ChartInnerProps {
   loadingLabel?: string;
   yDomainTweenDuration: number;
   yDomainTween: boolean;
+  yBaseline?: YBaseline;
   xDomain?: [Date, Date];
   xDomainSlotCount?: number;
   tweenYDomainOnXDomainChange?: boolean;
@@ -173,6 +183,7 @@ function ChartInner({
   loadingLabel,
   yDomainTweenDuration,
   yDomainTween,
+  yBaseline,
   xDomain,
   xDomainSlotCount,
   tweenYDomainOnXDomainChange,
@@ -204,6 +215,7 @@ function ChartInner({
       xDomainSlotCount={xDomainSlotCount}
       yDomainTween={yDomainTween}
       yDomainTweenDuration={yDomainTweenDuration}
+      yBaseline={yBaseline}
     >
       {children}
     </TimeSeriesChartInner>
@@ -224,6 +236,7 @@ export function LineChart({
   loadingLabel,
   yDomainTweenDuration = DEFAULT_Y_DOMAIN_TWEEN_MS,
   yDomainTween = true,
+  yBaseline,
   xDomain,
   xDomainSlotCount,
   tweenYDomainOnXDomainChange = false,
@@ -283,6 +296,7 @@ export function LineChart({
             xDomainSlotCount={xDomainSlotCount}
             yDomainTween={yDomainTween}
             yDomainTweenDuration={yDomainTweenDuration}
+            yBaseline={yBaseline}
           >
             {children}
           </ChartInner>

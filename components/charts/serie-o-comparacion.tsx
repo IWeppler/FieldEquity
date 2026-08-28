@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { formatDelta } from "@/lib/format";
-import { MESES_MINIMOS_PARA_GRAFICO, type PuntoMensual } from "@/lib/fixtures";
+import { MESES_MINIMOS_PARA_GRAFICO, type PuntoMensual } from "@/lib/dominio";
 
 /**
  * Decide entre gráfico y comparación.

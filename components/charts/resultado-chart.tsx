@@ -6,7 +6,7 @@ import { Line } from "./line";
 import { Grid } from "./grid";
 import { XAxis } from "./x-axis";
 import { ChartTooltip } from "./tooltip";
-import type { PuntoMensual } from "@/lib/fixtures";
+import type { PuntoMensual } from "@/lib/dominio";
 import { useMoneda } from "@/components/moneda/moneda-provider";
 import { formatMoneda } from "@/lib/format";
 

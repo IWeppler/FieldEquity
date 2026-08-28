@@ -61,7 +61,7 @@ export function TipoCambioPanel({
     iniciar(async () => {
       setMensaje(null);
       const r = await elegirFuenteDeConversion(casa);
-      if (r.error) {
+      if ("error" in r) {
         setMensaje(r.error);
         return;
       }

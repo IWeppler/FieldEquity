@@ -32,7 +32,7 @@ const TIPOS = [
 ];
 
 const NATURALEZAS = [
-  { value: "operativo", label: "Gasto del negocio" },
+  { value: "operativo", label: "Egreso del negocio" },
   { value: "retiro", label: "Retiro" },
 ];
 
@@ -212,7 +212,7 @@ export function GastosTabla({ inicial }: { inicial: readonly Gasto[] }) {
                 unit="Sin contraprestación"
               />
               <Stat
-                label="Gasto del negocio"
+                label="Egreso del negocio"
                 value={dinero(operativo)}
                 unit={`${rubrosOperativos} rubros · sin retiros`}
               />
@@ -225,14 +225,14 @@ export function GastosTabla({ inicial }: { inicial: readonly Gasto[] }) {
               <Stat
                 label="Mayor rubro"
                 value={dinero(monto)}
-                unit={`${rubro} · ${formatPercent(parte, 0)} del gasto del negocio`}
+                unit={`${rubro} · ${formatPercent(parte, 0)} del egreso del negocio`}
               />
             </StatRow>
           </StatStrip>
         );
       }}
       carga={{
-        titulo: "Cargar un gasto",
+        titulo: "Cargar un egreso",
         campos: (filas) => [
           {
             key: "fecha",

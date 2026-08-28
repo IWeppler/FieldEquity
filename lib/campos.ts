@@ -1,15 +1,15 @@
-import type { Campo } from "@/lib/fixtures";
+import type { Campo } from "@/lib/dominio";
 
 /**
  * Superficie, capital y renta cuando los campos son varios y una parte está
- * arrendada.
+ * alquilada.
  *
  * Tres números que se parecen y no son lo mismo:
  *
  *   - **Propias**: todas las hectáreas del dueño. Son el capital.
  *   - **Arrendadas**: las que le dio a un tercero. Siguen siendo capital —- se
  *     prestan, no se pierden —- pero rinden renta, no terneros.
- *   - **Ganaderas**: propias menos arrendadas. Son las que sostienen el rodeo,
+ *   - **Ganaderas**: propias menos alquiladas. Son las que sostienen el rodeo,
  *     y por lo tanto la base de toda cifra productiva por hectárea.
  *
  * Usar propias donde va ganaderas hace ver la carga más liviana de lo que es;
@@ -34,8 +34,8 @@ export function hectareasGanaderas(campos: Campo[]): number {
 }
 
 /**
- * Capital en tierra: todas las hectáreas propias a su tasación, arrendadas
- * incluidas. La tierra dada en arrendamiento no deja de ser del dueño.
+ * Capital en tierra: todas las hectáreas propias a su tasación, alquiladas
+ * incluidas. La tierra dada en alquiler no deja de ser del dueño.
  */
 export function valorDeLosCampos(campos: Campo[]): number {
   return campos.reduce(
@@ -45,7 +45,7 @@ export function valorDeLosCampos(campos: Campo[]): number {
 }
 
 /**
- * Renta anual del arrendamiento.
+ * Renta anual del alquiler.
  *
  * Va separada del resultado ganadero a propósito: es lo que rinde la tierra por
  * ser tierra. Sumarla a las ventas esconde justo la pregunta que importa —- si
@@ -58,7 +58,7 @@ export function rentaAnual(campos: Campo[]): number {
   );
 }
 
-/** Retorno de lo arrendado sobre el capital que representa esa fracción. */
+/** Retorno de lo alquilado sobre el capital que representa esa fracción. */
 export function retornoDelArrendamiento(campos: Campo[]): number | null {
   const capitalArrendado = campos.reduce(
     (a, c) => a + c.hectareasArrendadas * (c.valorPorHectarea ?? 0),

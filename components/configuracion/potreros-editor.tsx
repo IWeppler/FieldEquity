@@ -5,6 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { RiAddLine, RiDeleteBinLine, RiMapPin2Line } from "@remixicon/react";
 
 import { Button } from "@/components/primitives/button";
+import { BotonGuardar } from "@/components/configuracion/guardar";
+import { guardarPotreros } from "@/app/(app)/configuracion/acciones";
+
+/** Un id de la base es un uuid; los locales son "potrero-3". */
+const esDeLaBase = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 import { DataTable, type Column } from "@/components/primitives/data-table";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { Input } from "@/components/primitives/input";
@@ -28,10 +33,10 @@ export type Potrero = { id: string; nombre: string; hectareas: number };
 export function PotrerosEditor({
   inicial,
 }: {
-  inicial: readonly { nombre: string; hectareas: number }[];
+  inicial: readonly { id?: string; nombre: string; hectareas: number }[];
 }) {
   const [potreros, setPotreros] = useState<Potrero[]>(() =>
-    inicial.map((p, i) => ({ id: `potrero-${i}`, ...p })),
+    inicial.map((p, i) => ({ id: p.id ?? `potrero-${i}`, ...p })),
   );
   const proximoId = useRef(inicial.length);
   const [congelado, setCongelado] = useState<string[] | null>(null);
@@ -167,6 +172,21 @@ export function PotrerosEditor({
           </Button>
         </div>
       )}
+
+      {/* Sin este paso el potrero existía solo en la pantalla, y la
+          importación lo rechazaba con "no existe". */}
+      <BotonGuardar
+        ayuda="Los potreros son el destino de cada movimiento."
+        onGuardar={() =>
+          guardarPotreros(
+            potreros.map((p) => ({
+              id: esDeLaBase(p.id) ? p.id : undefined,
+              nombre: p.nombre,
+              hectareas: Number.isFinite(p.hectareas) ? p.hectareas : null,
+            })),
+          )
+        }
+      />
     </div>
   );
 }

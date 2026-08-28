@@ -4,6 +4,8 @@ import { useMemo, useRef, useState } from "react";
 import { RiAddLine, RiDeleteBinLine, RiPriceTag3Line } from "@remixicon/react";
 
 import { Button } from "@/components/primitives/button";
+import { BotonGuardar } from "@/components/configuracion/guardar";
+import { guardarPrecios } from "@/app/(app)/configuracion/acciones";
 import { DataTable, type Column } from "@/components/primitives/data-table";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { DatePicker } from "@/components/primitives/date-picker";
@@ -27,9 +29,18 @@ export type PrecioReferencia = {
   fecha: string;
 };
 
-export function PreciosEditor({ categorias }: { categorias: Categoria[] }) {
-  const [precios, setPrecios] = useState<PrecioReferencia[]>([]);
-  const proximoId = useRef(0);
+export function PreciosEditor({
+  categorias,
+  iniciales = [],
+}: {
+  categorias: Categoria[];
+  /** El último precio cargado de cada categoría, de la base. */
+  iniciales?: { categoria: string; usdPorKg: number; fecha: string }[];
+}) {
+  const [precios, setPrecios] = useState<PrecioReferencia[]>(() =>
+    iniciales.map((p, i) => ({ id: `precio-${i}`, ...p })),
+  );
+  const proximoId = useRef(iniciales.length);
 
   const opciones = categorias
     .filter((c) => c.nombre !== "")
@@ -154,6 +165,21 @@ export function PreciosEditor({ categorias }: { categorias: Categoria[] }) {
           Agregar precio
         </Button>
       </div>
+
+      {/* Guardar agrega una fila con la fecha de hoy en vez de pisar la
+          anterior: el precio de referencia es una serie, y borrar el de marzo
+          para escribir el de agosto hace imposible explicar por qué el rodeo
+          valía otra cosa hace cinco meses. */}
+      <BotonGuardar
+        ayuda="Se guarda con la fecha de hoy, sin pisar los anteriores."
+        onGuardar={() =>
+          guardarPrecios(
+            precios
+              .filter((p) => p.categoria && p.usdPorKg > 0)
+              .map((p) => ({ categoria: p.categoria, usdPorKg: p.usdPorKg })),
+          )
+        }
+      />
     </div>
   );
 }

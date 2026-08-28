@@ -15,7 +15,6 @@
  */
 
 import { parametroDe, type ParametroCategoria } from "./parametros-categoria";
-import { PRENEZ, STOCK } from "./fixtures";
 
 /** Meses de gestación desde el tacto hasta el parto. */
 const MESES_HASTA_PARIR = 6;
@@ -57,10 +56,19 @@ function sumarMeses(fecha: Date, meses: number): Date {
  * seis meses del tacto. Todo sale de datos ya cargados.
  */
 export function existenciasComprometidas(
+  datos: {
+    stock: readonly {
+      categoria: string;
+      cabezas: number;
+      pesoPromedio?: number;
+    }[];
+    prenez: readonly { fecha: string; prenadas: number }[];
+    parametros?: readonly ParametroCategoria[];
+  },
   hoy = new Date(),
-  parametros?: readonly ParametroCategoria[],
   trimestres = 8,
 ): TrimestreProyectado[] {
+  const { stock, prenez, parametros } = datos;
   const base = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
 
   const periodos: TrimestreProyectado[] = [];
@@ -82,7 +90,7 @@ export function existenciasComprometidas(
     return Math.floor(meses / 3);
   };
 
-  for (const fila of STOCK) {
+  for (const fila of stock) {
     const p = parametroDe(fila.categoria, parametros);
     // Las estructurales no se proyectan como venta: los vientres no son
     // mercadería, son la fábrica.
@@ -102,7 +110,7 @@ export function existenciasComprometidas(
     periodo.kilos += kilos;
   }
 
-  for (const tacto of PRENEZ) {
+  for (const tacto of prenez) {
     const parto = sumarMeses(
       new Date(`${tacto.fecha}T00:00:00`),
       MESES_HASTA_PARIR,

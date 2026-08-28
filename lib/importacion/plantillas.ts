@@ -14,7 +14,13 @@ import { aFechaISO, aNumero, type FilaCSV } from "@/lib/importacion/csv";
  */
 
 export type TipoImportacion =
-  "ventas" | "compras" | "gastos" | "movimientos" | "prenez" | "destete";
+  | "ventas"
+  | "compras"
+  | "gastos"
+  | "movimientos"
+  | "prenez"
+  | "destete"
+  | "existencias";
 
 export type Catalogo = "categorias" | "potreros" | "rubros";
 
@@ -170,6 +176,48 @@ export const PLANTILLAS: Plantilla[] = [
         ayuda: "Obligatorio en traslado y en nacimiento.",
       },
       { header: "nota", tipo: "texto", opcional: true, ejemplo: "" },
+    ],
+  },
+  {
+    // El conteo es lo que desbloquea medir producción hacia atrás: sin una
+    // existencia de apertura, "kilos producidos" es una estimación, y una
+    // estimación arrastrada cinco años es un número inventado con historia.
+    tipo: "existencias",
+    titulo: "Existencias (conteo)",
+    descripcion:
+      "Cabezas por categoría a una fecha. El de apertura es el que habilita medir producción.",
+    archivo: "plantilla-existencias.csv",
+    columnas: [
+      { header: "fecha", tipo: "fecha", ejemplo: "30/06/2026" },
+      {
+        header: "categoria",
+        tipo: "catalogo",
+        catalogo: "categorias",
+        ejemplo: "Vaca de cría",
+      },
+      { header: "cabezas", tipo: "entero", ejemplo: "612" },
+      {
+        header: "peso_promedio",
+        tipo: "numero",
+        opcional: true,
+        ejemplo: "431,2",
+        ayuda: "Si falta, se usa el peso de la categoría.",
+      },
+      {
+        header: "potrero",
+        tipo: "catalogo",
+        catalogo: "potreros",
+        opcional: true,
+        ejemplo: "Costa del Arroyo",
+      },
+      {
+        header: "tipo",
+        tipo: "opcion",
+        opciones: ["apertura", "conteo", "cierre"],
+        opcional: true,
+        ejemplo: "conteo",
+        ayuda: "Vacío se toma como conteo.",
+      },
     ],
   },
   {

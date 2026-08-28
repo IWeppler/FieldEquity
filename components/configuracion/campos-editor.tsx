@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { RiAddLine, RiDeleteBinLine } from "@remixicon/react";
 
 import { Button } from "@/components/primitives/button";
+import { BotonGuardar } from "@/components/configuracion/guardar";
+import { guardarCampos } from "@/app/(app)/configuracion/acciones";
 import { DatePicker } from "@/components/primitives/date-picker";
 import { Input } from "@/components/primitives/input";
 import {
@@ -14,24 +16,24 @@ import {
   retornoDelArrendamiento,
   valorDeLosCampos,
 } from "@/lib/campos";
-import type { Campo } from "@/lib/fixtures";
+import type { Campo } from "@/lib/dominio";
 import { useMoneda } from "@/components/moneda/moneda-provider";
 import { formatHead, formatMoneda, formatPercent } from "@/lib/format";
 
 /**
- * Los campos, con la parte que está dada en arrendamiento.
+ * Los campos, con la parte que está dada en alquiler.
  *
  * Es la pantalla más sensible del sistema. El capital en tierra sale de acá y
  * contra él se mide TODO retorno: 890 ha a 900 y 920 a 400 dan USD 1.169.000, y
  * equivocarse en un valor por hectárea mueve el retorno del ejercicio más que
  * un año entero de gestión.
  *
- * Las hectáreas arrendadas no se restan del capital —- son del dueño igual —-
+ * Las hectáreas alquiladas no se restan del capital —- son del dueño igual —-
  * pero sí de la superficie ganadera. Por eso el resumen muestra los dos
  * números juntos: mirar uno solo lleva a conclusiones opuestas.
  */
 
-/** Un campo declara superficie total y cuánto de eso está arrendado. */
+/** Un campo declara superficie total y cuánto de eso está alquilado. */
 function ganaderas(c: Campo): number {
   return Math.max(0, (c.hectareas ?? 0) - c.hectareasArrendadas);
 }
@@ -68,7 +70,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
 
   const capital = valorDeLosCampos(campos);
   const propias = hectareasPropias(campos);
-  const arrendadas = hectareasArrendadas(campos);
+  const alquiladas = hectareasArrendadas(campos);
   const renta = rentaAnual(campos);
   const retornoRenta = retornoDelArrendamiento(campos);
   const sinSuperficie = campos.filter((c) => !c.hectareas);
@@ -136,7 +138,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
                   inputMode="numeric"
                   min={0}
                   value={c.hectareasArrendadas}
-                  aria-label="Hectáreas dadas en arrendamiento"
+                  aria-label="Hectáreas dadas en alquiler"
                   aria-invalid={
                     (c.hectareas !== null &&
                       c.hectareasArrendadas > c.hectareas) ||
@@ -211,7 +213,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
               {c.hectareasArrendadas > 0 && (
                 <>
                   {" · "}
-                  {formatHead(c.hectareasArrendadas)} ha arrendadas rinden{" "}
+                  {formatHead(c.hectareasArrendadas)} ha alquiladas rinden{" "}
                   {dinero(c.hectareasArrendadas * (c.rentaPorHectarea ?? 0))} al
                   año
                 </>
@@ -238,7 +240,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
             {dinero(capital)}
           </p>
           <p className="text-caption text-text-muted">
-            Incluye lo arrendado: sigue siendo tuyo
+            Incluye lo alquilado: sigue siendo tuyo
           </p>
         </div>
         <div>
@@ -256,7 +258,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
             {formatHead(hectareasGanaderas(campos))} ha
           </p>
           <p className="text-caption text-text-muted">
-            {formatHead(arrendadas)} ha dadas en alquiler
+            {formatHead(alquiladas)} ha dadas en alquiler
           </p>
         </div>
         <div>
@@ -267,7 +269,7 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
           <p className="text-caption text-text-muted">
             {retornoRenta === null
               ? "Rinde aparte del resultado ganadero"
-              : `${formatPercent(retornoRenta)} sobre el capital arrendado`}
+              : `${formatPercent(retornoRenta)} sobre el capital alquilado`}
           </p>
         </div>
       </div>
@@ -275,9 +277,27 @@ export function CamposEditor({ inicial }: { inicial: Campo[] }) {
       {seArrendaDeMas.length > 0 && (
         <p className="text-body-sm text-danger-foreground">
           {seArrendaDeMas.map((c) => c.nombre || "Un campo").join(", ")}: hay
-          más hectáreas arrendadas que hectáreas del campo.
+          más hectáreas alquiladas que hectáreas del campo.
         </p>
       )}
+
+      <BotonGuardar
+        ayuda="De acá sale el capital contra el que se mide todo retorno."
+        onGuardar={() =>
+          guardarCampos(
+            campos.map((c) => ({
+              id: /^[0-9a-f-]{36}$/i.test(c.id) ? c.id : undefined,
+              nombre: c.nombre,
+              ubicacion: c.ubicacion,
+              hectareas: c.hectareas,
+              hectareasArrendadas: c.hectareasArrendadas,
+              rentaPorHectarea: c.rentaPorHectarea,
+              valorPorHectarea: c.valorPorHectarea,
+              tasadoAl: c.tasadoAl,
+            })),
+          )
+        }
+      />
 
       {sinSuperficie.length > 0 && (
         <p className="text-body-sm text-text-secondary">

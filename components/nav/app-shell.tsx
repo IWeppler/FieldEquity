@@ -7,6 +7,8 @@ import { COOKIE_MONEDA, esMoneda, type Moneda } from "@/lib/moneda";
 import { rotularRol } from "@/lib/roles";
 import { crearClienteServidor, sesionActual } from "@/lib/supabase/servidor";
 import { tipoCambioVigente } from "@/lib/tipo-cambio";
+import { traerCampos } from "@/lib/datos/catalogos";
+import { hectareasPropias } from "@/lib/campos";
 import { SidebarNav } from "./sidebar-nav";
 import { MobileTopbar } from "./mobile-topbar";
 import { Topbar } from "./topbar";
@@ -37,6 +39,10 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const supabase = await crearClienteServidor();
   const tipoCambio = await tipoCambioVigente(supabase);
 
+  // El contexto del establecimiento sale de la base: antes eran dos constantes
+  // y decían 1.810 ha aunque la base dijera otra cosa.
+  const campos = await traerCampos();
+
   // La moneda elegida viaja en cookie para que el HTML del servidor salga ya en
   // la moneda correcta: si se decidiera en el cliente, cada carga mostraría un
   // parpadeo de dólares a pesos.
@@ -64,7 +70,11 @@ export async function AppShell({ children }: { children: ReactNode }) {
           quietos; se mueve el contenido. */}
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           <MobileTopbar usuario={usuario} />
-          <Topbar tipoCambio={tipoCambio} />
+          <Topbar
+            tipoCambio={tipoCambio}
+            campos={campos.length}
+            hectareas={hectareasPropias(campos)}
+          />
           <main className="flex-1 px-4 pt-5 pb-14 lg:px-10 lg:pt-8">
             <AreaHeader />
             {children}

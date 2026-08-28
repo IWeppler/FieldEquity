@@ -4,11 +4,15 @@ import { DataTable, type Column } from "@/components/primitives/data-table";
 import { DataTableToolbar } from "@/components/primitives/data-table-toolbar";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
-import { STOCK } from "@/lib/fixtures";
+import {
+  fechaDelUltimoConteo,
+  traerStock,
+  type FilaStock,
+} from "@/lib/datos/hacienda";
 import { filtrarYPaginar, opcionesDe } from "@/lib/tabla";
-import { formatHead, formatKg } from "@/lib/format";
+import { formatDate, formatHead, formatKg } from "@/lib/format";
 
-type Fila = (typeof STOCK)[number];
+type Fila = FilaStock;
 
 const kilosDe = (r: Fila) => r.cabezas * r.pesoPromedio;
 
@@ -51,6 +55,13 @@ const columns: Column<Fila>[] = [
 export default async function StockPage(props: PageProps<"/hacienda/stock">) {
   const params = await props.searchParams;
 
+  // El stock es el último CONTEO cargado, no la suma de movimientos: los
+  // movimientos dicen qué pasó, el conteo dice qué hay.
+  const [STOCK, fechaConteo] = await Promise.all([
+    traerStock(),
+    fechaDelUltimoConteo(),
+  ]);
+
   // Sin paginar: son siete categorías, cortarlas en páginas esconde la mitad
   // del rodeo. Se ordena desde las cabeceras, con el orden en la URL.
   const { filas, orden } = filtrarYPaginar(STOCK, params, {
@@ -76,7 +87,7 @@ export default async function StockPage(props: PageProps<"/hacienda/stock">) {
           <Stat
             label="Existencia total"
             value={formatHead(cabezas)}
-            unit="cabezas en 7 categorías"
+            unit={`cabezas en ${STOCK.length} categorías${fechaConteo ? ` · conteo del ${formatDate(fechaConteo)}` : ""}`}
           />
           <Stat
             label="Kilos en pie"

@@ -77,13 +77,6 @@ export const PARAMETROS_POR_DEFECTO: ParametroCategoria[] = [
     mesesAVenta: 18,
   },
   {
-    categoria: "Ternera",
-    pesoKg: 168,
-    equivalenteVaca: 0.5,
-    liquidez: "realizable",
-    mesesAVenta: 18,
-  },
-  {
     categoria: "Toro",
     pesoKg: 680,
     equivalenteVaca: 1.2,

@@ -13,18 +13,7 @@
  * este campo.
  */
 
-import { hectareasGanaderas } from "./campos";
 import { parametroDe, type ParametroCategoria } from "./parametros-categoria";
-import {
-  CAMPOS,
-  COMPRAS,
-  DESTETE,
-  PARICION,
-  PRECIO_REALIZADO,
-  PRENEZ,
-  RESULTADO_EJERCICIO,
-  STOCK,
-} from "./fixtures";
 
 type FilaStock = { categoria: string; cabezas: number; pesoPromedio?: number };
 
@@ -65,54 +54,72 @@ export function equivalentesVaca(
 }
 
 export type Produccion = {
-  /** Kilos de carne producidos en el ejercicio. */
-  kilos: number;
+  /** Kilos producidos. Null cuando falta el inventario de apertura. */
+  kilos: number | null;
   kilosVendidos: number;
   /** Lo que engordó adentro: inventario final menos inicial. */
-  variacionInventario: number;
+  variacionInventario: number | null;
   kilosComprados: number;
-  inventarioInicial: number;
+  inventarioInicial: number | null;
   inventarioFinal: number;
-  /** El inventario inicial en kilos todavía es una estimación. */
-  inicialEstimado: boolean;
-  /** La métrica de la ganadería. */
-  kilosPorHectarea: number;
+  /** La métrica de la ganadería. Null sin apertura cargada. */
+  kilosPorHectarea: number | null;
   /** Carga: equivalentes vaca por hectárea ganadera. */
   cargaPorHectarea: number;
   equivalentesVaca: number;
-  /**
-   * Kilos producidos por cada 100 kg de animal mantenidos. Junto con kg/ha
-   * dice si el campo produce o solamente sostiene hacienda.
-   */
-  eficienciaDeStock: number;
+  /** Kilos producidos por kilo mantenido. */
+  eficienciaDeStock: number | null;
   /** Gasto operativo sobre kilos PRODUCIDOS, no vendidos. */
-  costoPorKiloProducido: number;
-  costoPorKiloVendido: number;
+  costoPorKiloProducido: number | null;
+  costoPorKiloVendido: number | null;
   hectareas: number;
 };
 
-export function produccionDelEjercicio(
-  parametros?: readonly ParametroCategoria[],
-): Produccion {
-  const { kilosVendidos, gastos, haciendaInicial, haciendaFinal } =
-    RESULTADO_EJERCICIO;
+export function produccionDelEjercicio(datos: {
+  parametros?: readonly ParametroCategoria[];
+  stock: readonly {
+    categoria: string;
+    cabezas: number;
+    pesoPromedio?: number;
+  }[];
+  /** Kilos vendidos en el ejercicio. */
+  kilosVendidos: number;
+  /** Kilos comprados: un animal comprado no lo produjo este campo. */
+  kilosComprados: number;
+  /** Gasto operativo del ejercicio, para el costo por kilo. */
+  gastoOperativo: number;
+  /** Kilos de inventario al abrir. Null si no hay conteo de apertura. */
+  inventarioInicial: number | null;
+  /** Hectáreas GANADERAS del período, ponderadas por días. */
+  hectareasGanaderas: number;
+}): Produccion {
+  const {
+    parametros,
+    stock,
+    kilosVendidos,
+    kilosComprados,
+    gastoOperativo,
+    hectareasGanaderas: hectareas,
+  } = datos;
 
-  const inventarioFinal = kilosDeStock(STOCK, parametros);
+  const inventarioFinal = kilosDeStock(stock, parametros);
+  const inventarioInicial = datos.inventarioInicial;
 
-  // Todavía no hay stock inicial cargado en kilos: se estima valuando el
-  // inventario de apertura al mismo USD/kg que el de cierre. Es un puente
-  // hasta que la importación traiga las existencias del ejercicio anterior —-
-  // por eso viaja marcado como estimado y la pantalla lo dice.
-  const inventarioInicial =
-    haciendaFinal > 0 ? inventarioFinal * (haciendaInicial / haciendaFinal) : 0;
+  // Sin inventario de apertura no hay producción: se dice, no se estima. Una
+  // estimación arrastrada cinco años deja de ser estimación y pasa a ser un
+  // número inventado con historia.
+  const variacionInventario =
+    inventarioInicial === null ? null : inventarioFinal - inventarioInicial;
+  const kilos =
+    variacionInventario === null
+      ? null
+      : kilosVendidos + variacionInventario - kilosComprados;
 
-  const kilosComprados = COMPRAS.reduce((a, c) => a + c.kilos, 0);
-  const variacionInventario = inventarioFinal - inventarioInicial;
-  const kilos = kilosVendidos + variacionInventario - kilosComprados;
-
-  const hectareas = hectareasGanaderas(CAMPOS);
-  const ev = equivalentesVaca(STOCK, parametros);
-  const inventarioPromedio = (inventarioInicial + inventarioFinal) / 2;
+  const ev = equivalentesVaca(stock, parametros);
+  const inventarioPromedio =
+    inventarioInicial === null
+      ? null
+      : (inventarioInicial + inventarioFinal) / 2;
 
   return {
     kilos,
@@ -121,13 +128,15 @@ export function produccionDelEjercicio(
     kilosComprados,
     inventarioInicial,
     inventarioFinal,
-    inicialEstimado: true,
-    kilosPorHectarea: hectareas > 0 ? kilos / hectareas : 0,
+    kilosPorHectarea:
+      kilos !== null && hectareas > 0 ? kilos / hectareas : null,
     cargaPorHectarea: hectareas > 0 ? ev / hectareas : 0,
     equivalentesVaca: ev,
-    eficienciaDeStock: inventarioPromedio > 0 ? kilos / inventarioPromedio : 0,
-    costoPorKiloProducido: kilos > 0 ? gastos / kilos : 0,
-    costoPorKiloVendido: kilosVendidos > 0 ? gastos / kilosVendidos : 0,
+    eficienciaDeStock:
+      kilos !== null && inventarioPromedio ? kilos / inventarioPromedio : null,
+    costoPorKiloProducido: kilos && kilos > 0 ? gastoOperativo / kilos : null,
+    costoPorKiloVendido:
+      kilosVendidos > 0 ? gastoOperativo / kilosVendidos : null,
     hectareas,
   };
 }
@@ -166,12 +175,25 @@ export type CadenaReproductiva = {
  * terneros que se preñaron y no se destetaron —- no la ve nadie. Acá se mide en
  * puntos, en cabezas y en plata, que es la unidad en la que duele.
  */
-export function cadenaReproductiva(): CadenaReproductiva {
-  const entoradas = PRENEZ.reduce((a, p) => a + p.diagnosticadas, 0);
-  const prenadas = PRENEZ.reduce((a, p) => a + p.prenadas, 0);
-  const nacidos = PARICION.reduce((a, p) => a + p.nacidos, 0);
-  const destetados = DESTETE.reduce((a, d) => a + d.terneros, 0);
-  const kilosDestetados = DESTETE.reduce(
+export function cadenaReproductiva(datos: {
+  prenez: readonly { diagnosticadas: number; prenadas: number }[];
+  destete: readonly { terneros: number; pesoPromedio: number }[];
+  precios: readonly { categoria: string; usdPorKg: number }[];
+  /**
+   * Nacimientos del período. Salen de los movimientos tipo "nacimiento": es el
+   * eslabón entre el tacto y el destete, y antes era un fixture inventado.
+   */
+  nacidos: number;
+}): CadenaReproductiva {
+  const tactos = datos.prenez;
+  const destetes = datos.destete;
+  const precios = datos.precios;
+  const nacidos = datos.nacidos;
+
+  const entoradas = tactos.reduce((a, p) => a + p.diagnosticadas, 0);
+  const prenadas = tactos.reduce((a, p) => a + p.prenadas, 0);
+  const destetados = destetes.reduce((a, d) => a + d.terneros, 0);
+  const kilosDestetados = destetes.reduce(
     (a, d) => a + d.terneros * d.pesoPromedio,
     0,
   );
@@ -181,7 +203,7 @@ export function cadenaReproductiva(): CadenaReproductiva {
   const pesoDestetePromedio = destetados > 0 ? kilosDestetados / destetados : 0;
 
   const precioTernero =
-    PRECIO_REALIZADO.find((p) => p.categoria === "Ternero")?.usdPorKg ?? 0;
+    precios.find((p) => p.categoria === "Ternero")?.usdPorKg ?? 0;
 
   return {
     entoradas,
@@ -206,47 +228,70 @@ export function cadenaReproductiva(): CadenaReproductiva {
 /* ----------------------------------------------------- producir o alquilar */
 
 export type ProducirOAlquilar = {
-  /** Margen bruto del ejercicio sobre las hectáreas ganaderas. */
+  /** Margen bruto de la ganadería sobre las hectáreas que produjeron. */
   margenPorHectarea: number;
   margenBruto: number;
-  hectareas: number;
-  /** Lo que rendiría la misma hectárea alquilada. Null si nadie lo cargó. */
+  hectareasGanaderas: number;
+  /** Lo que dejó el alquiler por hectárea alquilada, ya cobrado. */
   rentaPorHectarea: number | null;
-  /** Cuántas veces rinde producir contra alquilar. Null sin renta cargada. */
-  ventaja: number | null;
+  hectareasArrendadas: number;
+  rentaCobrada: number;
+  /** True si al contrato le falta algún cobro del período. */
+  rentaIncompleta: boolean;
+  /** Cuántos cobros preveía el contrato en el período. */
+  cobrosEsperados: number;
   /** El margen expresado en kilos de novillo, como se habla en el campo. */
   kilosNovilloPorHectarea: number;
 };
 
 /**
- * La única pregunta estructural que tiene un inversor: ¿conviene producir o
- * alquilar?
+ * Las dos cifras, una al lado de la otra. Sin veredicto.
  *
- * El margen bruto por hectárea es la unidad con la que se compara cualquier
- * campo, y ponerlo al lado de la renta de la zona convierte el dashboard de
- * reporte de lo que pasó en herramienta para decidir. Si producir no le gana a
- * alquilar, la respuesta correcta puede ser no producir —- y eso hay que poder
- * verlo.
+ * Ya no hace falta una "renta de referencia de la zona" inventada: el
+ * alquiler de Don Pancho es el comparable perfecto —- mismo dueño, misma
+ * zona, mismo año, datos propios. Lo que rindió produciendo contra lo que
+ * rindió alquilando.
+ *
+ * Y no se declara ganador. Las dos cifras no son equivalentes: el alquiler
+ * llega neto, sin riesgo climático ni de precio, y libera el capital que la
+ * ganadería tiene inmovilizado en hacienda. Poner un "rinde 4,7×" arriba de eso
+ * sería comparar dos cosas como si fueran la misma, que es justo lo que un
+ * inversor no quiere que el sistema haga por él.
  */
-export function producirOAlquilar(
-  margenBruto: number,
-  rentaPorHectarea: number | null,
-): ProducirOAlquilar {
-  const hectareas = hectareasGanaderas(CAMPOS);
-  const margenPorHectarea = hectareas > 0 ? margenBruto / hectareas : 0;
+export function producirOAlquilar({
+  precios = [],
+  margenBruto,
+  hectareasGanaderas,
+  rentaCobrada,
+  hectareasArrendadas,
+  rentaIncompleta = false,
+  cobrosEsperados = 0,
+}: {
+  /** Precios realizados del ejercicio, para expresar el margen en kilos. */
+  precios?: readonly { categoria: string; usdPorKg: number }[];
+  margenBruto: number;
+  hectareasGanaderas: number;
+  rentaCobrada: number;
+  hectareasArrendadas: number;
+  rentaIncompleta?: boolean;
+  cobrosEsperados?: number;
+}): ProducirOAlquilar {
+  const margenPorHectarea =
+    hectareasGanaderas > 0 ? margenBruto / hectareasGanaderas : 0;
 
   const precioNovillo =
-    PRECIO_REALIZADO.find((p) => p.categoria === "Novillo")?.usdPorKg ?? 0;
+    precios.find((p) => p.categoria === "Novillo")?.usdPorKg ?? 0;
 
   return {
     margenPorHectarea,
     margenBruto,
-    hectareas,
-    rentaPorHectarea,
-    ventaja:
-      rentaPorHectarea && rentaPorHectarea > 0
-        ? margenPorHectarea / rentaPorHectarea
-        : null,
+    hectareasGanaderas,
+    rentaPorHectarea:
+      hectareasArrendadas > 0 ? rentaCobrada / hectareasArrendadas : null,
+    hectareasArrendadas,
+    rentaCobrada,
+    rentaIncompleta,
+    cobrosEsperados,
     kilosNovilloPorHectarea:
       precioNovillo > 0 ? margenPorHectarea / precioNovillo : 0,
   };

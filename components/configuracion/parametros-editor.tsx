@@ -8,8 +8,8 @@ import {
   type ParametroCategoria,
 } from "@/lib/parametros-categoria";
 import { equivalentesVaca, kilosDeStock } from "@/lib/agronomia";
-import { hectareasGanaderas } from "@/lib/campos";
-import { CAMPOS, STOCK } from "@/lib/fixtures";
+import { BotonGuardar } from "@/components/configuracion/guardar";
+import { guardarCategorias } from "@/app/(app)/configuracion/acciones";
 import { formatHead, formatKg } from "@/lib/format";
 
 /**
@@ -29,8 +29,15 @@ import { formatHead, formatKg } from "@/lib/format";
  */
 export function ParametrosEditor({
   inicial = PARAMETROS_POR_DEFECTO,
+  categorias = [],
+  stock = [],
+  hectareas = 0,
 }: {
   inicial?: ParametroCategoria[];
+  /** Las categorías de la base, para poder guardar contra su id. */
+  categorias?: { id: string; nombre: string }[];
+  stock?: readonly { categoria: string; cabezas: number }[];
+  hectareas?: number;
 }) {
   const [parametros, setParametros] = useState<ParametroCategoria[]>(inicial);
 
@@ -40,11 +47,10 @@ export function ParametrosEditor({
     );
   }
 
-  const hectareas = hectareasGanaderas(CAMPOS);
   // El stock trae su propia pesada, así que acá se ignora a propósito: se
   // muestra qué pasaría si los kilos salieran SOLO de estos parámetros, que es
   // lo que ocurre con toda categoría sin pesada cargada.
-  const soloCabezas = STOCK.map((s) => ({
+  const soloCabezas = stock.map((s) => ({
     categoria: s.categoria,
     cabezas: s.cabezas,
   }));
@@ -132,6 +138,20 @@ export function ParametrosEditor({
           </p>
         </div>
       </div>
+
+      <BotonGuardar
+        ayuda="Sin peso no hay kilos de inventario, y sin kilos no hay producción."
+        onGuardar={() =>
+          guardarCategorias(
+            parametros.map((p) => ({
+              id: categorias.find((c) => c.nombre === p.categoria)?.id,
+              nombre: p.categoria,
+              pesoPromedioKg: p.pesoKg,
+              equivalenteVaca: p.equivalenteVaca,
+            })),
+          )
+        }
+      />
 
       <p className="text-caption text-text-muted">
         Los valores que vienen cargados son de referencia (escala de Cocimano,

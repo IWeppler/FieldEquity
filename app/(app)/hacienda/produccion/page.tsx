@@ -1,18 +1,20 @@
+import { ejercicioActual, rangoDe } from "@/lib/datos/ejercicio-elegido";
 import { DataTable, type Column } from "@/components/primitives/data-table";
 import { DataTableToolbar } from "@/components/primitives/data-table-toolbar";
 import { Pagination } from "@/components/primitives/pagination";
 import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
-import { PRENEZ, DESTETE } from "@/lib/fixtures";
+import type { FilaDestete, FilaPrenez } from "@/lib/datos/hacienda";
 import { CadenaReproductiva } from "@/components/hacienda/cadena-reproductiva";
 import { ProduccionComprometida } from "@/components/hacienda/produccion-comprometida";
 import { existenciasComprometidas } from "@/lib/proyeccion";
 import { cadenaReproductiva, produccionDelEjercicio } from "@/lib/agronomia";
 import { monedaActual } from "@/lib/moneda-servidor";
+import { traerPanel } from "@/lib/datos/panel";
 import { filtrarYPaginar } from "@/lib/tabla";
 import { formatDate, formatHead, formatKg, formatPercent } from "@/lib/format";
 
-type Prenez = (typeof PRENEZ)[number];
-type Destete = (typeof DESTETE)[number];
+type Prenez = FilaPrenez;
+type Destete = FilaDestete;
 
 const prenezCols: Column<Prenez>[] = [
   {
@@ -89,6 +91,22 @@ export default async function ProduccionPage(
   props: PageProps<"/hacienda/produccion">,
 ) {
   const params = await props.searchParams;
+  const { elegido } = await ejercicioActual(params.ejercicio);
+  const panel = await traerPanel(elegido);
+  const {
+    prenez: PRENEZ,
+    destete: DESTETE,
+    stock,
+    parametros,
+    precioRealizado,
+    superficie,
+    receptividad,
+    nacidos,
+    kilosVendidos,
+    kilosComprados,
+    inventarioInicial,
+    cierre,
+  } = panel;
 
   // Dos tablas en la misma pantalla: cada una con su parámetro de página y de
   // búsqueda, para que paginar preñez no mueva destete.
@@ -121,8 +139,23 @@ export default async function ProduccionPage(
   });
 
   const { dinero, precioPorKg } = await monedaActual();
-  const produccion = produccionDelEjercicio();
-  const cadena = cadenaReproductiva();
+
+  const produccion = produccionDelEjercicio({
+    parametros,
+    stock,
+    kilosVendidos,
+    kilosComprados,
+    gastoOperativo: cierre?.gastoOperativo ?? 0,
+    inventarioInicial,
+    hectareasGanaderas: superficie.ganadera,
+  });
+
+  const cadena = cadenaReproductiva({
+    prenez: PRENEZ,
+    destete: DESTETE,
+    precios: precioRealizado,
+    nacidos,
+  });
 
   return (
     <div className="flex flex-col gap-8">
@@ -134,44 +167,92 @@ export default async function ProduccionPage(
         <StatRow cols={4}>
           <Stat
             label="Producción por hectárea"
-            value={`${formatKg(produccion.kilosPorHectarea, { unit: false, decimals: 1 })} kg/ha`}
-            unit={`${formatKg(produccion.kilos, { unit: false, decimals: 0 })} kg en ${formatHead(produccion.hectareas)} ha ganaderas`}
+            value={
+              produccion.kilosPorHectarea !== null
+                ? `${formatKg(produccion.kilosPorHectarea, { unit: false, decimals: 1 })} kg/ha`
+                : "—"
+            }
+            unit={
+              produccion.kilos !== null
+                ? `${formatKg(produccion.kilos, { unit: false, decimals: 0 })} kg en ${formatHead(superficie.ganadera)} ha ganaderas${superficie.cambioEnElPeriodo ? " (ponderadas por días)" : ""}`
+                : "Falta el conteo de apertura: sin él la producción se estimaría"
+            }
           />
+          {/* La carga sola no dice nada: 0,83 EV/ha es mucho o poco según lo
+              que el campo aguante. Con receptividad cargada se lee como
+              porcentaje de uso. */}
           <Stat
             label="Carga animal"
             value={`${produccion.cargaPorHectarea.toFixed(2)} EV/ha`}
-            unit={`${formatHead(Math.round(produccion.equivalentesVaca))} equivalentes vaca`}
+            unit={
+              receptividad.evHa
+                ? `${formatPercent(produccion.cargaPorHectarea / receptividad.evHa, 0)} de lo que aguanta · receptividad ${receptividad.evHa.toFixed(2)} EV/ha`
+                : `${formatHead(Math.round(produccion.equivalentesVaca))} EV · falta cargar la receptividad`
+            }
           />
           <Stat
             label="Eficiencia de stock"
-            value={formatPercent(produccion.eficienciaDeStock, 1)}
+            value={
+              produccion.eficienciaDeStock !== null
+                ? formatPercent(produccion.eficienciaDeStock, 1)
+                : "—"
+            }
             unit="Kilos producidos por kilo mantenido"
           />
           <Stat
             label="Costo por kilo producido"
-            value={precioPorKg(produccion.costoPorKiloProducido)}
-            unit={`${precioPorKg(produccion.costoPorKiloVendido)} por kilo vendido`}
+            value={
+              produccion.costoPorKiloProducido !== null
+                ? precioPorKg(produccion.costoPorKiloProducido)
+                : "—"
+            }
+            unit={
+              produccion.costoPorKiloVendido !== null
+                ? `${precioPorKg(produccion.costoPorKiloVendido)} por kilo vendido`
+                : "Sin ventas en el ejercicio"
+            }
           />
         </StatRow>
+        {/* La fórmula a la vista, con los números de este ejercicio. Si falta
+            el inventario de apertura no se estima: se dice qué falta y dónde
+            se carga. */}
         <p className="border-border text-caption text-text-muted border-t px-4 py-2 lg:px-5">
-          Producción = vendido{" "}
-          {formatKg(produccion.kilosVendidos, { unit: false, decimals: 0 })} kg
-          {produccion.variacionInventario >= 0 ? " + " : " − "}
-          {formatKg(Math.abs(produccion.variacionInventario), {
-            unit: false,
-            decimals: 0,
-          })}{" "}
-          kg de inventario −{" "}
-          {formatKg(produccion.kilosComprados, { unit: false, decimals: 0 })} kg
-          comprados. El inventario de apertura todavía es una estimación: se
-          valúa al mismo USD/kg que el de cierre hasta que se importen las
-          existencias del ejercicio anterior.
+          {produccion.variacionInventario !== null ? (
+            <>
+              Producción = vendido{" "}
+              {formatKg(produccion.kilosVendidos, { unit: false, decimals: 0 })}{" "}
+              kg
+              {produccion.variacionInventario >= 0 ? " + " : " − "}
+              {formatKg(Math.abs(produccion.variacionInventario), {
+                unit: false,
+                decimals: 0,
+              })}{" "}
+              kg de inventario −{" "}
+              {formatKg(produccion.kilosComprados, {
+                unit: false,
+                decimals: 0,
+              })}{" "}
+              kg comprados.
+            </>
+          ) : (
+            <>
+              Falta el conteo de apertura del ejercicio: sin él no hay contra
+              qué medir cuánto engordó el rodeo, y la producción no se puede
+              calcular sin inventarla. Se carga en Hacienda › Existencias.
+            </>
+          )}
         </p>
       </StatStrip>
 
       <CadenaReproductiva cadena={cadena} dinero={dinero} />
 
-      <ProduccionComprometida periodos={existenciasComprometidas()} />
+      <ProduccionComprometida
+        periodos={existenciasComprometidas({
+          stock,
+          prenez: PRENEZ,
+          parametros,
+        })}
+      />
 
       <section>
         <h2 className="text-h2 text-text-primary mb-3">Preñez</h2>

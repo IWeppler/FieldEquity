@@ -53,11 +53,14 @@ export type Lote = {
 export type EjercicioConNota = { etiqueta: string; nota: string | null };
 
 export function HubImportacion({
+  mesDeInicio = 7,
   catalogos,
   ejercicios,
   lotes,
   puedeImportar,
 }: {
+  /** Con qué mes abre el ejercicio. Sale de Configuración. */
+  mesDeInicio?: number;
   catalogos: Catalogos;
   ejercicios: EjercicioConNota[];
   lotes: Lote[];
@@ -72,6 +75,14 @@ export function HubImportacion({
     texto: string;
   } | null>(null);
   const [nota, setNota] = useState("");
+  /**
+   * En qué moneda vienen los importes del archivo.
+   *
+   * Lo declara quien sube la planilla y no lo adivina el sistema: una planilla
+   * de 2022 en pesos y una de 2026 en dólares se ven iguales, y adivinar por la
+   * magnitud del número es como se arruina una serie de cinco años.
+   */
+  const [monedaPlanilla, setMonedaPlanilla] = useState<"ARS" | "USD">("ARS");
   const [enCurso, iniciar] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -83,10 +94,15 @@ export function HubImportacion({
   // archivo, no de un selector: el que carga ya lo dijo al escribir las fechas.
   const ejercicioDelArchivo = (() => {
     const etiquetas = new Set(
-      filas.map((f) => ejercicioDe(f.valores.fecha ?? "")).filter(Boolean),
+      filas
+        .map((f) => ejercicioDe(f.valores.fecha ?? "", mesDeInicio))
+        .filter(Boolean),
     );
     return etiquetas.size === 1 ? [...etiquetas][0] : null;
   })();
+
+  /** Las plantillas que traen importes. Preñez y destete son cabezas y kilos. */
+  const llevaPlata = ["ventas", "compras", "gastos"].includes(tipo);
 
   const notaGuardada =
     ejercicios.find((e) => e.etiqueta === ejercicioDelArchivo)?.nota ?? "";
@@ -135,7 +151,9 @@ export function HubImportacion({
     // Si el ejercicio ya tiene nota, se arranca de lo escrito: la carga de un
     // segundo archivo del mismo año no puede borrar lo que se explicó antes.
     const etiquetas = new Set(
-      validadas.map((f) => ejercicioDe(f.valores.fecha ?? "")).filter(Boolean),
+      validadas
+        .map((f) => ejercicioDe(f.valores.fecha ?? "", mesDeInicio))
+        .filter(Boolean),
     );
     const unica = etiquetas.size === 1 ? [...etiquetas][0] : null;
     setNota(
@@ -149,6 +167,7 @@ export function HubImportacion({
         tipo,
         archivo ?? "sin-nombre.csv",
         filas.map((f) => f.valores) as FilaCSV[],
+        monedaPlanilla,
       );
       if (r.ok) {
         // La nota va junto con los datos que explica: pedirla después, en otra
@@ -405,6 +424,43 @@ export function HubImportacion({
                     placeholder="Ej.: las inundaciones de marzo obligaron a vender terneros y vacas antes de tiempo."
                     className="border-border bg-background text-body-sm text-text-primary placeholder:text-text-muted focus-visible:border-accent-text w-full rounded-md border px-3 py-2 focus-visible:outline-none"
                   />
+                </div>
+              )}
+
+              {/* Se pregunta ANTES de confirmar y al lado del botón: es el
+                  último dato que falta y el único que no se puede corregir
+                  después sin volver a importar todo. */}
+              {llevaPlata && (
+                <div className="border-border bg-surface flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border px-4 py-3">
+                  <span className="text-body-sm text-text-primary font-medium">
+                    Los importes de esta planilla están en
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Moneda de la planilla"
+                    className="border-border bg-background inline-flex items-center rounded-md border p-0.5"
+                  >
+                    {(["ARS", "USD"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMonedaPlanilla(m)}
+                        aria-pressed={monedaPlanilla === m}
+                        className={
+                          monedaPlanilla === m
+                            ? "text-caption bg-surface text-text-primary rounded-sm px-3 py-1 font-semibold"
+                            : "text-caption text-text-muted hover:text-text-primary rounded-sm px-3 py-1"
+                        }
+                      >
+                        {m === "ARS" ? "Pesos" : "Dólares"}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-caption text-text-muted">
+                    {monedaPlanilla === "ARS"
+                      ? "Se guardan en pesos con la cotización del día: los dólares se derivan de ahí, no del cambio de hoy."
+                      : "Se guardan en dólares, tal cual vienen."}
+                  </p>
                 </div>
               )}
 

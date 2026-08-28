@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { cerrarSesion } from "@/app/login/acciones";
 import { AREAS, isActive } from "./nav-config";
 import { useSidebarCollapse } from "./sidebar-collapse";
-import { EXPLOTACION } from "@/lib/fixtures";
+import { EXPLOTACION } from "@/lib/dominio";
 import { cn } from "@/lib/utils";
 
 /**

@@ -9,7 +9,7 @@ import { cerrarSesion } from "@/app/login/acciones";
 import { SwitchMoneda } from "@/components/moneda/switch-moneda";
 import { AREAS, areaForPath, isActive } from "./nav-config";
 import type { UsuarioSidebar } from "./sidebar-nav";
-import { EXPLOTACION } from "@/lib/fixtures";
+import { EXPLOTACION } from "@/lib/dominio";
 import { cn } from "@/lib/utils";
 
 /**

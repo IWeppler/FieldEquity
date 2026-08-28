@@ -1,3 +1,4 @@
+import { traerParametrosSistema } from "@/lib/datos/catalogos";
 import { HubImportacion } from "@/components/importacion/hub-importacion";
 import {
   crearClienteServidor,
@@ -17,6 +18,8 @@ import {
 export default async function ImportarPage() {
   const supabase = await crearClienteServidor();
   const { rol } = await sesionActual();
+
+  const sistema = await traerParametrosSistema();
 
   const [categorias, potreros, rubros, ejercicios, lotes] = await Promise.all([
     supabase
@@ -55,6 +58,7 @@ export default async function ImportarPage() {
         rubros: (rubros.data ?? []).map((r) => r.nombre),
       }}
       ejercicios={ejercicios.data ?? []}
+      mesDeInicio={sistema.mesInicioEjercicio}
       lotes={lotes.data ?? []}
       puedeImportar={puedeEscribir(rol)}
     />

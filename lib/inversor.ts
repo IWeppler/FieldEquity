@@ -11,26 +11,28 @@
  */
 
 import { parametroDe, type ParametroCategoria } from "./parametros-categoria";
-import { COBRANZAS, PRECIO_REALIZADO, STOCK } from "./fixtures";
 
 /* ------------------------------------------------- tierra contra operación */
 
 export type DescomposicionRetorno = {
-  /** Todo lo que rindió el capital: apreciación más gestión. */
+  /** Todo lo que rindió el capital: las tres fuentes juntas. */
   total: number;
   /** Lo que se apreció la tierra. Pasa sin que nadie críe una vaca. */
   tierra: number;
   /** El aporte de la ganadería: el alfa de quien administra. */
   operacion: number;
+  /** El canon del campo alquilado. Llega neto y sin riesgo climático. */
+  alquiler: number;
   apreciacionTierra: number;
   resultadoOperacion: number;
+  renta: number;
   capitalInicial: number;
   /** Qué parte del retorno total explicó la tierra. */
   parteDeLaTierra: number;
 };
 
 /**
- * Cuánto del retorno lo puso la tierra y cuánto la ganadería.
+ * Las TRES fuentes del retorno: ganadería, alquiler y tierra.
  *
  * Si el campo rindió 13% y la tierra se apreció 10%, la ganadería aportó 3%, y
  * esa distinción cambia la decisión: la apreciación se cobra por tener el
@@ -38,24 +40,30 @@ export type DescomposicionRetorno = {
  */
 export function descomposicionDelRetorno({
   resultadoOperacion,
+  renta = 0,
   apreciacionTierra,
   capitalInicial,
 }: {
   resultadoOperacion: number;
+  /** Lo cobrado por el alquiler en el período. */
+  renta?: number;
   apreciacionTierra: number;
   capitalInicial: number;
 }): DescomposicionRetorno {
   const tierra = capitalInicial > 0 ? apreciacionTierra / capitalInicial : 0;
   const operacion =
     capitalInicial > 0 ? resultadoOperacion / capitalInicial : 0;
-  const total = tierra + operacion;
+  const alquiler = capitalInicial > 0 ? renta / capitalInicial : 0;
+  const total = tierra + operacion + alquiler;
 
   return {
     total,
     tierra,
     operacion,
+    alquiler,
     apreciacionTierra,
     resultadoOperacion,
+    renta,
     capitalInicial,
     parteDeLaTierra: total !== 0 ? tierra / total : 0,
   };
@@ -97,16 +105,23 @@ export function liquidezDelPatrimonio({
   valorCampo,
   valorHacienda,
   parametros,
+  stock,
+  precios,
 }: {
   valorCampo: number;
   valorHacienda: number;
   parametros?: readonly ParametroCategoria[];
+  stock: readonly {
+    categoria: string;
+    cabezas: number;
+    pesoPromedio?: number;
+  }[];
+  precios: readonly { categoria: string; usdPorKg: number }[];
 }): Liquidez {
-  const filas = STOCK.map((fila) => {
+  const filas = stock.map((fila) => {
     const p = parametroDe(fila.categoria, parametros);
     const precio =
-      PRECIO_REALIZADO.find((x) => x.categoria === fila.categoria)?.usdPorKg ??
-      0;
+      precios.find((x) => x.categoria === fila.categoria)?.usdPorKg ?? 0;
     const peso = fila.pesoPromedio || p.pesoKg;
     return {
       categoria: fila.categoria,
@@ -235,12 +250,21 @@ const TRAMOS: { tramo: string; hasta: number }[] = [
  * frigoríficos quiebran seguido, así que saber cuánto cuelga de uno solo es
  * riesgo de crédito y de concentración, no un detalle administrativo.
  */
-export function riesgoDeCobranza(): RiesgoDeCobranza {
-  const abiertas = COBRANZAS.map((c) => ({
-    comprador: c.comprador,
-    saldo: c.total - c.cobrado,
-    dias: c.diasVencida,
-  })).filter((c) => c.saldo > 0);
+export function riesgoDeCobranza(
+  cobranzas: readonly {
+    comprador: string;
+    total: number;
+    cobrado: number;
+    diasVencida: number;
+  }[],
+): RiesgoDeCobranza {
+  const abiertas = cobranzas
+    .map((c) => ({
+      comprador: c.comprador,
+      saldo: c.total - c.cobrado,
+      dias: c.diasVencida,
+    }))
+    .filter((c) => c.saldo > 0);
 
   const saldoTotal = abiertas.reduce((a, c) => a + c.saldo, 0);
 

@@ -1,3 +1,4 @@
+import { ejercicioActual, rangoDe } from "@/lib/datos/ejercicio-elegido";
 import { RiWalletLine } from "@remixicon/react";
 
 import { DataTable, type Column } from "@/components/primitives/data-table";
@@ -6,14 +7,14 @@ import { Pagination } from "@/components/primitives/pagination";
 import { MoneyValue } from "@/components/primitives/money-value";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
-import { COBRANZAS } from "@/lib/fixtures";
+import { traerCobranzas, type FilaCobranza } from "@/lib/datos/operaciones";
 import { AgingCobranzas } from "@/components/operaciones/aging-cobranzas";
 import { riesgoDeCobranza } from "@/lib/inversor";
 import { filtrarYPaginar, opcionesDe } from "@/lib/tabla";
 import { formatOverdue } from "@/lib/format";
 import { monedaActual } from "@/lib/moneda-servidor";
 
-type Cobranza = (typeof COBRANZAS)[number];
+type Cobranza = FilaCobranza;
 
 const columns: Column<Cobranza>[] = [
   {
@@ -71,6 +72,9 @@ export default async function CobranzasPage(
   props: PageProps<"/operaciones/cobranzas">,
 ) {
   const params = await props.searchParams;
+  const { elegido } = await ejercicioActual(params.ejercicio);
+  const rango = rangoDe(elegido);
+  const COBRANZAS = await traerCobranzas(rango);
   const { dinero } = await monedaActual();
 
   const { filas, total, pagina, porPagina, orden } = filtrarYPaginar(
@@ -98,6 +102,8 @@ export default async function CobranzasPage(
   );
 
   const saldo = COBRANZAS.reduce((a, c) => a + (c.total - c.cobrado), 0);
+  const abiertas = COBRANZAS.filter((c) => c.total - c.cobrado > 0).length;
+  const vencidas = COBRANZAS.filter((c) => c.diasVencida > 0).length;
   const vencido = COBRANZAS.filter((c) => c.diasVencida > 0).reduce(
     (a, c) => a + (c.total - c.cobrado),
     0,
@@ -110,20 +116,20 @@ export default async function CobranzasPage(
           <Stat
             label="Saldo por cobrar"
             value={dinero(saldo)}
-            unit="4 ventas"
+            unit={`${abiertas} de ${COBRANZAS.length} ventas sin cobrar del todo`}
           />
           <Stat
             tone="debt"
             label="Vencido"
             value={dinero(vencido)}
-            unit="2 ventas fuera de plazo"
+            unit={`${vencidas} ${vencidas === 1 ? "venta" : "ventas"} fuera de plazo`}
           />
         </StatRow>
       </StatStrip>
 
       {/* El total vencido no dice si el problema es un cliente o el sistema.
           Los dos cortes —- antigüedad y comprador —- sí. */}
-      <AgingCobranzas riesgo={riesgoDeCobranza()} dinero={dinero} />
+      <AgingCobranzas riesgo={riesgoDeCobranza(COBRANZAS)} dinero={dinero} />
 
       <DataTableToolbar
         busqueda={{ placeholder: "Buscar comprador o venta" }}

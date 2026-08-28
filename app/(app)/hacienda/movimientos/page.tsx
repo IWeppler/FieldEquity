@@ -1,14 +1,28 @@
+import { ejercicioActual, rangoDe } from "@/lib/datos/ejercicio-elegido";
 import { Suspense } from "react";
 
 import { MovimientosTabla } from "@/components/tablas/movimientos-tabla";
-import { CATEGORIAS, MOVIMIENTOS, POTREROS } from "@/lib/fixtures";
+import { traerCategorias, traerPotreros } from "@/lib/datos/catalogos";
+import { traerMovimientos } from "@/lib/datos/hacienda";
 
 /**
  * La tabla vive en el cliente porque acá se carga: la fila nueva tiene que
  * aparecer, buscarse y ordenarse sin ir al servidor, que todavía no tiene dónde
  * guardarla. El orden y los filtros siguen viajando en la URL.
  */
-export default function MovimientosPage() {
+export default async function MovimientosPage(
+  props: PageProps<"/hacienda/movimientos">,
+) {
+  const params = await props.searchParams;
+  const { elegido } = await ejercicioActual(params.ejercicio);
+  const rango = rangoDe(elegido);
+
+  const [movimientos, categorias, potreros] = await Promise.all([
+    traerMovimientos(rango),
+    traerCategorias(),
+    traerPotreros(),
+  ]);
+
   return (
     <Suspense
       fallback={
@@ -16,9 +30,9 @@ export default function MovimientosPage() {
       }
     >
       <MovimientosTabla
-        inicial={MOVIMIENTOS}
-        categorias={CATEGORIAS}
-        potreros={POTREROS.map((p) => p.nombre)}
+        inicial={movimientos}
+        categorias={categorias.map((c) => c.nombre)}
+        potreros={potreros.map((p) => p.nombre)}
       />
     </Suspense>
   );
