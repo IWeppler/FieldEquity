@@ -51,9 +51,18 @@ export type TablaConCargaProps<T> = {
     /** Los campos pueden depender de las filas: categorías ya usadas, etc. */
     campos: (filas: T[]) => Campo[];
     aFila: (valores: Record<string, string>) => T;
+    /**
+     * Guarda en la base. Si está, la fila no se agrega en memoria: se guarda,
+     * se refresca la pantalla y aparece como cualquier otra, con su id.
+     */
+    persistir?: (
+      valores: Record<string, string>,
+    ) => Promise<{ ok: true } | { error: string }>;
   };
   /** Se renderiza arriba de la barra: StatStrip y demás. */
   encabezado?: (filas: T[]) => ReactNode;
+  /** A dónde lleva el click en una fila. Null = la fila no tiene detalle. */
+  rowHref?: (row: T) => string | null;
 };
 
 export function TablaConCarga<T>({
@@ -67,6 +76,7 @@ export function TablaConCarga<T>({
   empty,
   carga,
   encabezado,
+  rowHref,
 }: TablaConCargaProps<T>) {
   const [nuevas, setNuevas] = useState<T[]>([]);
   const router = useRouter();
@@ -84,11 +94,18 @@ export function TablaConCarga<T>({
     opcionesTabla,
   );
 
-  function guardar(valores: Record<string, string>) {
-    setNuevas((ns) => [carga.aFila(valores), ...ns]);
+  async function guardar(valores: Record<string, string>) {
+    if (carga.persistir) {
+      const r = await carga.persistir(valores);
+      if ("error" in r) return r;
+    } else {
+      setNuevas((ns) => [carga.aFila(valores), ...ns]);
+    }
     // Sin esto la fila nueva puede caer fuera del filtro activo o en la página
     // 3, y la carga parece no haber funcionado.
     if (searchParams.toString() !== "") router.replace(pathname);
+    else router.refresh();
+    return { ok: true } as const;
   }
 
   return (
@@ -114,6 +131,7 @@ export function TablaConCarga<T>({
         rows={filas}
         rowKey={rowKey}
         orden={orden}
+        rowHref={rowHref}
         empty={empty}
         pagination={
           <Pagination

@@ -5,6 +5,12 @@ import { PanelCierre } from "@/components/ejercicios/panel-cierre";
 import { calcularTodos } from "@/lib/datos/cierre";
 import { traerSupuestos, type Supuesto } from "@/lib/supuestos";
 import { cn } from "@/lib/utils";
+import { ModalEditor } from "@/components/primitives/modal-editor";
+import { EjerciciosEditor } from "@/components/configuracion/tasaciones-editor";
+import { AperturaEditor } from "@/components/configuracion/apertura-editor";
+import { traerEjercicios } from "@/lib/datos/ejercicios";
+import { traerParametrosSistema } from "@/lib/datos/catalogos";
+import { puedeEscribir, sesionActual } from "@/lib/supabase/servidor";
 
 /**
  * Ejercicios: el cierre de cada campaña y todo lo que el sistema da por
@@ -30,15 +36,50 @@ const ROTULO: Record<Supuesto["estado"], string> = {
 };
 
 export default async function EjerciciosPage() {
-  const [calculos, supuestos] = await Promise.all([
+  const [calculos, supuestos, ejercicios, sistema, { rol }] = await Promise.all([
     calcularTodos(),
     traerSupuestos(),
+    traerEjercicios(),
+    traerParametrosSistema(),
+    sesionActual(),
   ]);
 
   const aConfirmar = supuestos.filter((s) => s.estado !== "cargado").length;
 
   return (
     <div className="flex flex-col gap-8">
+      {/* El calendario de campañas y el capital con que abre cada una vivían
+          en Configuración; son de los ejercicios, así que están acá. */}
+      {puedeEscribir(rol) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-caption text-text-muted mr-1">Cargar o corregir:</span>
+          <ModalEditor
+            boton="Calendario de ejercicios"
+            titulo="Calendario de ejercicios"
+            descripcion="Con qué mes abre la campaña y las fechas de cada ejercicio. Julio a junio es lo habitual."
+            ancho="sm:max-w-3xl"
+          >
+            <EjerciciosEditor
+              ejercicios={ejercicios.map((e) => ({
+                etiqueta: e.etiqueta,
+                desde: e.desde,
+                hasta: e.hasta,
+                cerradoAl: e.cerradoAl,
+              }))}
+              mesDeInicio={sistema.mesInicioEjercicio}
+            />
+          </ModalEditor>
+          <ModalEditor
+            boton="Capital de apertura"
+            titulo="Capital de apertura"
+            descripcion="Con qué tierra y qué hacienda arranca cada campaña. Es contra esto que se mide el retorno."
+            ancho="sm:max-w-3xl"
+          >
+            <AperturaEditor ejercicios={ejercicios} />
+          </ModalEditor>
+        </div>
+      )}
+
       <section>
         <h2 className="text-h2 text-text-primary mb-1">Cierre de ejercicio</h2>
         <p className="text-body-sm text-text-secondary mb-4">

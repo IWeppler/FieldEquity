@@ -37,7 +37,7 @@ export const GRUPOS: GrupoConfig[] = [
     id: "hacienda",
     titulo: "Hacienda",
     descripcion:
-      "Las categorías del rodeo y los parámetros que convierten cabezas en kilos y en equivalentes vaca.",
+      "Las categorías del ganado y los parámetros que convierten cabezas en kilos y en equivalentes vaca.",
   },
   {
     id: "plata",

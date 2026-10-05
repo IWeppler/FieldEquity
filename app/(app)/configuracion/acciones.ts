@@ -251,7 +251,7 @@ export type PrecioEntrada = { categoria: string; usdPorKg: number };
  *
  * Se guarda una fila NUEVA con la fecha de hoy en vez de pisar la anterior: el
  * precio de referencia es una serie, y borrar el de marzo para escribir el de
- * agosto hace imposible explicar por qué el rodeo valía otra cosa hace cinco
+ * agosto hace imposible explicar por qué el ganado valía otra cosa hace cinco
  * meses.
  */
 export async function guardarPrecios(precios: PrecioEntrada[]) {
@@ -389,7 +389,7 @@ export async function guardarCompradores(compradores: CompradorEntrada[]) {
  *
  * Es la pieza que faltaba para que el retorno de un ejercicio viejo signifique
  * algo: sin la tasación de apertura no se puede separar cuánto rindió la
- * gestión de cuánto se apreció la tierra, y sin la valuación del rodeo al abrir
+ * gestión de cuánto se apreció la tierra, y sin la valuación del ganado al abrir
  * no hay variación de hacienda, que es la mitad del resultado de un campo de
  * cría.
  */

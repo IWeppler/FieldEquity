@@ -1,0 +1,180 @@
+/* FieldEquity · fuente única de tokens.
+ * Canvas: marco de la aplicación. Background/card: contenido blanco.
+ * Surface: controles y agrupaciones suaves. Los aliases existentes se
+ * conservan para que las pantallas y shadcn compartan la misma paleta.
+ */
+:root {
+  color-scheme: light;
+  --canvas: #f4f6f3;
+  --background: #ffffff;
+  --surface: #f1f4f0;
+  --surface-hover: #eaf0e8;
+  --surface-selected: #eaf5e2;
+  --text-primary: #142c23;
+  --text-secondary: #495a50;
+  --text-muted: #626f65;
+  --border: #e0e6dd;
+  --border-subtle: #edf0eb;
+  --border-strong: #859388;
+  --control-border: var(--border-strong);
+
+  --accent-deep: #07382a;
+  --accent-text: #21643e;
+  --accent-soft: #a4e76b;
+  --accent-hover: #96d95e;
+  --accent-tint: #edf6e7;
+  --on-dark: #ffffff;
+  --on-dark-muted: #bed0c4;
+  --on-dark-line: #38604e;
+  --on-dark-fill: #194737;
+
+  --info-bg: #edf4fc;
+  --info-text: #245c94;
+  --success-bg: #edf7e9;
+  --success-text: #21643e;
+  --warning-bg: #fff4df;
+  --warning-text: #80540c;
+  --danger-bg: #fff0ed;
+  --danger-text: #a32f24;
+  --debt-bg: #f9edf3;
+  --debt-text: #803d60;
+
+  /* Las series tienen un significado estable en todas las pantallas.
+   * El lima se reserva para rellenos y series sobre fondo oscuro.
+   */
+  --chart-1: #0c4430;
+  --chart-2: #ce753e;
+  --chart-3: #b57a00;
+  --chart-4: #6b3fa0;
+  --chart-5: var(--text-primary);
+  --serie-campos: var(--chart-1);
+  --serie-hacienda: var(--chart-2);
+  --serie-liquidez: var(--chart-3);
+  --serie-alquiler: var(--chart-3);
+  --serie-cobros: var(--chart-4);
+  --serie-total: var(--chart-5);
+  --serie-campos-on-dark: var(--accent-soft);
+  --serie-hacienda-on-dark: #efba73;
+  --chart-background: transparent;
+  --chart-foreground: var(--text-primary);
+  --chart-foreground-muted: var(--text-muted);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: var(--border-strong);
+  --chart-grid: var(--border);
+  --chart-brush-border: var(--border);
+  --chart-label: var(--text-muted);
+  --chart-tooltip-background: var(--background);
+  --chart-tooltip-foreground: var(--text-primary);
+  --chart-tooltip-muted: var(--text-muted);
+  --chart-ticker-background: var(--accent-deep);
+  --chart-ticker-foreground: var(--on-dark);
+  --chart-marker-background: var(--background);
+  --chart-marker-border: var(--border-strong);
+  --chart-marker-foreground: var(--text-primary);
+  --chart-scale-01: var(--accent-tint);
+  --chart-scale-02: #d8ebca;
+  --chart-scale-03: #aed293;
+  --chart-scale-04: #6ca45b;
+  --chart-scale-05: var(--accent-text);
+  --chart-scale-pattern-color: var(--surface);
+  --shimmering-color: var(--text-muted);
+
+  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --text-metric-xl: 36px;
+  --leading-metric-xl: 1.1;
+  --tracking-metric-xl: -0.035em;
+  --text-metric: 28px;
+  --leading-metric: 1.15;
+  --tracking-metric: -0.025em;
+  --text-display: 30px;
+  --leading-display: 1.2;
+  --tracking-display: -0.025em;
+  --text-h1: 24px;
+  --leading-h1: 1.25;
+  --tracking-h1: -0.02em;
+  --text-h2: 18px;
+  --leading-h2: 1.35;
+  --tracking-h2: -0.015em;
+  --text-h3: 15px;
+  --leading-h3: 1.4;
+  --tracking-h3: -0.005em;
+  --text-body: 15px;
+  --leading-body: 1.55;
+  --tracking-body: 0em;
+  --text-body-sm: 14px;
+  --leading-body-sm: 1.45;
+  --tracking-body-sm: 0em;
+  --text-caption: 13px;
+  --leading-caption: 1.45;
+  --tracking-caption: 0em;
+  --text-label: 12px;
+  --leading-label: 1.35;
+  --tracking-label: 0.04em;
+
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --panel-padding: var(--space-5);
+  --section-gap: var(--space-5);
+  --page-gutter: clamp(16px, 2.5vw, 32px);
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --control-touch: 48px;
+
+  /* Badges 6, controls 10, cards 14, dialogs 20, pills fully rounded. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --radius: var(--radius-lg);
+  --elev-1: 0 1px 2px rgb(20 44 35 / 0.035);
+  --elev-2: 0 12px 36px -10px rgb(20 44 35 / 0.16), 0 3px 10px -4px rgb(20 44 35 / 0.08);
+  --focus-ring: var(--accent-text);
+  --focus-halo: #d8ebce;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-slow: 240ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Contrato de shadcn / Base UI. */
+  --foreground: var(--text-primary);
+  --card: var(--background);
+  --card-foreground: var(--text-primary);
+  --popover: var(--background);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-soft);
+  --primary-foreground: var(--accent-deep);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface);
+  --muted-foreground: var(--text-muted);
+  --accent: var(--surface-selected);
+  --accent-foreground: var(--accent-deep);
+  --destructive: var(--danger-text);
+  --input: var(--control-border);
+  --ring: var(--focus-ring);
+  --sidebar: #eff2ed;
+  --sidebar-foreground: var(--text-primary);
+  --sidebar-primary: var(--accent-soft);
+  --sidebar-primary-foreground: var(--accent-deep);
+  --sidebar-accent: var(--background);
+  --sidebar-accent-foreground: var(--accent-deep);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--focus-ring);
+}

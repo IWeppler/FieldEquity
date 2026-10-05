@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * El original de base-sera es solo una línea inferior, sin padding y de 40px.
  * Eso es elegante en un formulario de escritorio y malo en un potrero: no se ve
  * dónde tocar y el target queda chico. Acá pasa a caja completa con borde,
- * radio 8px y 56px de alto en mobile.
+ * radio del sistema y 48px de alto en mobile.
  */
 
 export type InputProps = ComponentProps<typeof ShadcnInput>;
@@ -19,8 +19,8 @@ export function Input({ className, ...props }: InputProps) {
     <ShadcnInput
       {...props}
       className={cn(
-        "border-border bg-background rounded-md border px-4",
-        "h-14 text-[16px] md:h-11 md:text-[15px]",
+        "border-control-border bg-background rounded-md border px-3",
+        "h-[var(--control-touch)] text-[16px] md:h-[var(--control-md)] md:text-body-sm",
         "focus-visible:border-accent-text",
         className,
       )}
@@ -56,15 +56,15 @@ export function Field({
     <div className={cn("flex flex-col gap-2", className)}>
       <label
         htmlFor={htmlFor}
-        className="text-label text-text-secondary uppercase"
+        className="text-body-sm text-text-secondary font-medium"
       >
         {label}
       </label>
       {children}
       {error ? (
-        <p className="text-body-sm text-danger-foreground">{error}</p>
+        <p id={`${htmlFor}-error`} className="text-caption text-danger-foreground">{error}</p>
       ) : hint ? (
-        <p className="text-body-sm text-text-muted">{hint}</p>
+        <p id={`${htmlFor}-hint`} className="text-caption text-text-muted">{hint}</p>
       ) : null}
     </div>
   );

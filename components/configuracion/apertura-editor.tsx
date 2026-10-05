@@ -20,7 +20,7 @@ import { formatPercent } from "@/lib/format";
  *     mezcla con lo que rindió la gestión. Son dos cosas distintas y un
  *     inversor las separa siempre: una la cobrás por tener el activo, la otra
  *     por administrarlo bien.
- *   - Sin la **valuación del rodeo al abrir** no hay variación de hacienda, que
+ *   - Sin la **valuación del ganado al abrir** no hay variación de hacienda, que
  *     en un campo de cría es la mitad del resultado: se vende poco y se retiene
  *     mucho.
  *

@@ -67,7 +67,7 @@ export function CategoriasYPrecios({
 
       <Seccion
         titulo="Precios de referencia"
-        descripcion="Con esto se valúa el rodeo que no se vendió. Cada carga agrega una fecha nueva: es una serie, no un valor."
+        descripcion="Con esto se valúa el ganado que no se vendió. Cada carga agrega una fecha nueva: es una serie, no un valor."
       >
         <PreciosEditor categorias={categorias} iniciales={preciosIniciales} />
       </Seccion>

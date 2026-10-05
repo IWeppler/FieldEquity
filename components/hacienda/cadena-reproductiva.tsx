@@ -13,7 +13,7 @@ import { formatHead, formatKg, formatPercent } from "@/lib/format";
  * justo lo que se pierde cuando cada número vive en su propia planilla.
  *
  * El cierre es kilos de ternero destetado por vaca entorada. Ese es el
- * resultado real de un rodeo de cría —- preñez y destete son camino.
+ * resultado real de un ganado de cría —- preñez y destete son camino.
  */
 export function CadenaReproductiva({
   cadena,

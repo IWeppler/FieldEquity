@@ -7,7 +7,7 @@ import { EXPLOTACION } from "@/lib/dominio";
  * Entrada al sistema, en dos paneles.
  *
  * A la izquierda el formulario, a la derecha el campo. La foto no es decoración
- * de stock: es el rodeo de La Media Luna al atardecer, y quien entra acá lo
+ * de stock: es el ganado de La Media Luna al atardecer, y quien entra acá lo
  * reconoce. Un login genérico no dice de qué establecimiento es el sistema.
  *
  * En mobile la foto se va entera. Un teléfono en el campo, con sol y una mano
@@ -37,7 +37,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
       <div className="relative hidden lg:block">
         <Image
           src="/farm.jpg"
-          alt="Rodeo pastando en La Media Luna al atardecer"
+          alt="Ganado pastando en La Media Luna al atardecer"
           fill
           sizes="(min-width: 1024px) 55vw, 0px"
           className="object-cover"

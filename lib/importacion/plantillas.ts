@@ -58,7 +58,7 @@ export const PLANTILLAS: Plantilla[] = [
         tipo: "catalogo",
         catalogo: "categorias",
         ejemplo: "Novillo",
-        ayuda: "Tiene que existir en Configuración › Categorías.",
+        ayuda: "Tiene que ser una de las categorías de hacienda (Ajustes).",
       },
       { header: "cabezas", tipo: "entero", ejemplo: "42" },
       {
@@ -79,7 +79,23 @@ export const PLANTILLAS: Plantilla[] = [
         tipo: "numero",
         opcional: true,
         ejemplo: "0",
-        ayuda: "Comisión del consignatario, en la misma moneda que el total.",
+        ayuda:
+          "Todo lo que descuenta el consignatario: comisión + compensación de gastos de administración + recepción y aparte. No solo la comisión.",
+      },
+      {
+        header: "iva",
+        tipo: "numero",
+        opcional: true,
+        ejemplo: "0",
+        ayuda: "El IVA de la liquidación, aparte. No sumarlo al precio.",
+      },
+      {
+        header: "comprobante",
+        tipo: "texto",
+        opcional: true,
+        ejemplo: "0005-00046688",
+        ayuda:
+          "Número de la liquidación, como figura en el papel. Sin esto una fila no se puede verificar contra el comprobante.",
       },
     ],
   },
@@ -105,6 +121,20 @@ export const PLANTILLAS: Plantilla[] = [
         opcional: true,
         ejemplo: "Cabaña El Ombú",
       },
+      {
+        header: "iva",
+        tipo: "numero",
+        opcional: true,
+        ejemplo: "0",
+        ayuda: "El IVA del comprobante, aparte. No sumarlo al precio.",
+      },
+      {
+        header: "comprobante",
+        tipo: "texto",
+        opcional: true,
+        ejemplo: "0005-00046688",
+        ayuda: "Número del comprobante, como figura en el papel.",
+      },
     ],
   },
   {
@@ -119,7 +149,7 @@ export const PLANTILLAS: Plantilla[] = [
         tipo: "catalogo",
         catalogo: "rubros",
         ejemplo: "Personal",
-        ayuda: "Tiene que existir en Configuración › Rubros de gasto.",
+        ayuda: "Tiene que ser uno de los rubros de gasto que ya existen.",
       },
       { header: "descripcion", tipo: "texto", ejemplo: "Sueldos agosto" },
       { header: "monto", tipo: "numero", ejemplo: "6400" },
@@ -130,6 +160,13 @@ export const PLANTILLAS: Plantilla[] = [
         opcional: true,
         ejemplo: "fijo",
         ayuda: "Vacío hereda lo que diga el rubro, que es lo normal.",
+      },
+      {
+        header: "comprobante",
+        tipo: "texto",
+        opcional: true,
+        ejemplo: "A-0001-00001234",
+        ayuda: "Número de factura. Es lo que separa un gasto real de un presupuesto.",
       },
     ],
   },
@@ -327,7 +364,7 @@ export function validarFilas(
           const encontrado = buscarEnCatalogo(bruto, opciones);
           if (!encontrado) {
             errores.push(
-              `${col.header}: "${bruto}" no existe. Cargalo en Configuración o corregí el archivo.`,
+              `${col.header}: "${bruto}" no existe. Corregí el archivo con uno de los valores que ya existen.`,
             );
           }
           valores[col.header] = encontrado ?? bruto;

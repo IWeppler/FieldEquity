@@ -43,7 +43,7 @@ export function SwitchMoneda({ className }: { className?: string }) {
             aria-pressed={activa}
             title={sinCotizacion ? "Falta cargar la cotización" : o.titulo}
             className={cn(
-              "text-caption rounded-sm px-2 py-1 font-medium transition-colors",
+              "text-caption rounded-sm px-2 py-1 font-medium press",
               activa
                 ? "bg-background text-text-primary shadow-elev-1"
                 : "text-text-muted hover:text-text-primary",

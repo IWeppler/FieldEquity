@@ -2,13 +2,13 @@ import { ejercicioActual, rangoDe } from "@/lib/datos/ejercicio-elegido";
 import { Suspense } from "react";
 
 import { MovimientosTabla } from "@/components/tablas/movimientos-tabla";
-import { traerCategorias, traerPotreros } from "@/lib/datos/catalogos";
+import { traerCategorias } from "@/lib/datos/catalogos";
 import { traerMovimientos } from "@/lib/datos/hacienda";
 
 /**
- * La tabla vive en el cliente porque acá se carga: la fila nueva tiene que
- * aparecer, buscarse y ordenarse sin ir al servidor, que todavía no tiene dónde
- * guardarla. El orden y los filtros siguen viajando en la URL.
+ * La tabla vive en el cliente porque acá se carga: el modal guarda en la base
+ * y la pantalla se refresca con el movimiento nuevo. El orden y los filtros
+ * viajan en la URL.
  */
 export default async function MovimientosPage(
   props: PageProps<"/hacienda/movimientos">,
@@ -17,10 +17,9 @@ export default async function MovimientosPage(
   const { elegido } = await ejercicioActual(params.ejercicio);
   const rango = rangoDe(elegido);
 
-  const [movimientos, categorias, potreros] = await Promise.all([
+  const [movimientos, categorias] = await Promise.all([
     traerMovimientos(rango),
     traerCategorias(),
-    traerPotreros(),
   ]);
 
   return (
@@ -32,7 +31,6 @@ export default async function MovimientosPage(
       <MovimientosTabla
         inicial={movimientos}
         categorias={categorias.map((c) => c.nombre)}
-        potreros={potreros.map((p) => p.nombre)}
       />
     </Suspense>
   );

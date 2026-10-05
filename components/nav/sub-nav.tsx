@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { isActive, type NavItem } from "./nav-config";
+import { subActivaDe, type NavItem } from "./nav-config";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
  */
 export function SubNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const activa = subActivaDe(pathname, items);
 
   return (
     <nav
@@ -21,7 +22,7 @@ export function SubNav({ items }: { items: NavItem[] }) {
     >
       <ul className="flex min-w-max gap-1">
         {items.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = activa === item.href;
           return (
             <li key={item.href}>
               <Link

@@ -2,245 +2,16 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "./typeset.css";
+@import "./tokens.css";
 
-/* =============================================================================
-   FieldEquity — fundaciones del design system
-   =============================================================================
-   Arquitectura de color: chrome NEUTRO, verde solo donde significa algo.
-   El verde nunca es fondo de sección ni relleno decorativo.
-
-   La familia neutra tiene un tinte verde deliberado: en todos los grises el
-   canal G va arriba y el B abajo (G > R > B). Eso es lo que hace que el gris
-   "pertenezca" al verde de marca en vez de flotar al lado. Los tres hex que
-   completo respetan esa relación.
-   ========================================================================== */
-
-:root {
-  /* --- Base neutra (fija) ------------------------------------------------ */
-  --background: #fefffe;
-  --surface: #edefeb;
-  --text-primary: #0e0f0c;
-  --text-secondary: #454745;
-
-  /* --- Base neutra (completada) ------------------------------------------
-     --text-muted #6a6d68
-       Placeholders y metadatos. 5.24:1 sobre --background y 4.54:1 sobre
-       --surface: pasa AA en las DOS superficies donde realmente aparece.
-       Elegido así a propósito: el metadato de una fila de hacienda se lee en
-       jornadas largas de carga frente a la pantalla, no es decorativo.
-       Mantiene G > R > B (106/109/104) igual que --text-secondary.
-
-     --border #d6d9d3
-       Hairline default, el token más usado. 1.42:1 sobre --background.
-       Un pelo más fuerte que el hairline típico (~1.25) por la misma razón
-       de arriba: a 1.25 la tabla se lee como un bloque de números sin filas.
-       Sigue siendo silencioso y no compite con el contenido.
-
-     --border-strong #93968e
-       Hover y énfasis. 3.00:1 sobre --background -- exactamente el mínimo AA
-       para objetos gráficos, así que además de hover sirve como contorno de
-       control sin necesidad de un cuarto token. */
-  --text-muted: #6a6d68;
-  --border: #d6d9d3;
-  --border-strong: #93968e;
-
-  /* --- Acento verde (3 niveles, roles fijos) -----------------------------
-     Sin --accent-bright. --accent-soft absorbió el rol de relleno de acción
-     primaria: mismo gesto de marca (lima con verde oscuro encima), un tono
-     más calmo. Sigue siendo relleno y nunca texto -- sobre --background da
-     1.48:1. Cumple doble función: acción primaria y serie de gráfico. */
-  --accent-deep: #052f1b; /* superficies oscuras; texto sobre lima  */
-  --accent-text: #17603a; /* 7.56:1 sobre background: links, iconos */
-  --accent-soft: #a9e665; /* ACCIÓN PRIMARIA + secundario y series  */
-  --accent-tint: #ebf3eb; /* fondo tintado sutil                    */
-
-  /* --- Roles semánticos: fondo + texto -----------------------------------
-     info: cambie el fondo. El #ecf8f8 propuesto es cian (G = B, hue ~180) y
-     el texto #1d5a93 es azul (hue ~210): juntos se leen como dos colores
-     distintos peleándose. #eaf2fb es el mismo azul del texto lavado, así que
-     el par se lee como una sola familia. Costo: 6.59 -> 6.33:1, sigue AA.
-
-     success reusa --accent-text a propósito. En este sistema "positivo" y
-     "marca" SON el mismo verde; un segundo verde solo agregaría ruido. El
-     fondo #e3f2e7 lleva más croma que --accent-tint para que un badge de
-     éxito no se confunda con una superficie tintada cualquiera.
-
-     debt tiene par propio y NO es rojo. La cobranza vencida no es un error
-     del sistema, es un estado del negocio que aparece seguido: el ciruela
-     #7a3a5c se separa limpio de danger, warning e info sin sonar a alarma. */
-  --info-bg: #eaf2fb;
-  --info-text: #1d5a93; /* 6.33:1 */
-  --success-bg: #e3f2e7;
-  --success-text: #17603a; /* 6.54:1 */
-  --warning-bg: #fbf1de;
-  --warning-text: #7d5106; /* 6.14:1 */
-  --danger-bg: #fbeceb;
-  --danger-text: #9f2318; /* 6.71:1 */
-  --debt-bg: #faeef2;
-  --debt-text: #7a3a5c; /* 7.18:1 */
-
-  /* --- Series de gráfico -------------------------------------------------
-     Arranca en el verde de marca y se aleja por hue, no por saturación. */
-  --chart-1: #17603a;
-  --chart-2: #a9e665;
-  --chart-3: #1d5a93;
-  --chart-4: #7a3a5c;
-  --chart-5: #7d5106;
-
-  /* --- Charts (bklit) ----------------------------------------------------
-     bklit trae 21 variables propias en oklch. Se reemplazan enteras por
-     tokens de FieldEquity: un gráfico con paleta ajena es una isla de color
-     en el medio del dashboard.
-
-     --chart-line-primary/secondary heredan de --chart-1/2, que ya son
-     nuestras series, así que agregar una serie no obliga a tocar esto.
-
-     La escala secuencial va de --accent-tint a --accent-text en cinco pasos
-     de luminancia monótona (0.878 -> 0.089), para heatmaps y áreas
-     apiladas. */
-  --chart-background: transparent;
-  --chart-foreground: var(--text-primary);
-  --chart-foreground-muted: var(--text-muted);
-  --chart-line-primary: var(--chart-1);
-  --chart-line-secondary: var(--chart-2);
-  --chart-crosshair: var(--border-strong);
-  --chart-grid: var(--border);
-  --chart-brush-border: var(--border);
-  --chart-label: var(--text-muted);
-  /* El panel del tooltip es claro y el pastillón de la fecha es oscuro: son
-     dos cosas distintas y antes eran las dos verdes. El panel tiene cifras que
-     hay que leer, así que va sobre superficie clara con texto oscuro; la fecha
-     es una etiqueta de una palabra y aguanta el contraste invertido, que la
-     separa del panel sin necesidad de un borde. */
-  --chart-tooltip-background: var(--surface);
-  --chart-tooltip-foreground: var(--text-primary);
-  --chart-tooltip-muted: var(--text-muted);
-  --chart-ticker-background: var(--accent-deep);
-  --chart-ticker-foreground: var(--accent-soft);
-  --chart-marker-background: var(--background);
-  --chart-marker-border: var(--border-strong);
-  --chart-marker-foreground: var(--text-primary);
-  --chart-scale-01: #ebf3eb;
-  --chart-scale-02: #cde3c9;
-  --chart-scale-03: #9fca9c;
-  --chart-scale-04: #5f9a63;
-  --chart-scale-05: #17603a;
-  --chart-scale-pattern-color: var(--surface);
-  --shimmering-color: var(--text-muted);
-
-  /* --- Tipografía --------------------------------------------------------
-     Una sola familia. La jerarquía sale de peso, tamaño y tracking.
-
-     Piso duro: ningún DATO baja de 13px. --text-label se queda en 11 porque
-     es rótulo, no dato — un encabezado de columna en mayúsculas con tracking
-     se lee de un vistazo aunque sea chico; una cifra a 11px, no.
-
-     La escala es deliberadamente corta y apretada: esto se lee como terminal,
-     donde el número gana por peso y contraste, no por tamaño. */
-  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
-
-  --text-metric-xl: 32px;
-  --leading-metric-xl: 1.05;
-  --tracking-metric-xl: -0.02em;
-  --text-display: 24px;
-  --leading-display: 1.15;
-  --tracking-display: -0.015em;
-  --text-metric: 24px;
-  --leading-metric: 1.15;
-  --tracking-metric: -0.01em;
-  --text-h1: 20px;
-  --leading-h1: 1.25;
-  --tracking-h1: -0.01em;
-  --text-h2: 17px;
-  --leading-h2: 1.3;
-  --tracking-h2: -0.006em;
-  --text-h3: 15px;
-  --leading-h3: 1.4;
-  --tracking-h3: -0.003em;
-  --text-body: 15px;
-  --leading-body: 1.55;
-  --tracking-body: 0em;
-  --text-body-sm: 14px;
-  --leading-body-sm: 1.45;
-  --tracking-body-sm: 0em;
-  --text-caption: 13px;
-  --leading-caption: 1.4;
-  --tracking-caption: 0.005em;
-  --text-label: 11px;
-  --leading-label: 1;
-  --tracking-label: 0.09em;
-
-  /* --- Espaciado: base 4px ---------------------------------------------- */
-  --space-0: 0px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
-  --space-20: 80px;
-
-  /* --- Radios: 12px en cards -------------------------------------------- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px; /* cards */
-  --radius-pill: 999px;
-  --radius: var(--radius-lg);
-
-  /* --- Elevación: exactamente 2 niveles ---------------------------------
-     La sombra tiñe con --text-primary, no con negro puro, para que no se
-     enfríe contra la base verdosa. */
-  --elev-1: 0 1px 2px 0 rgb(14 15 12 / 0.05), 0 0 0 1px rgb(14 15 12 / 0.04);
-  --elev-2:
-    0 8px 24px -6px rgb(14 15 12 / 0.12), 0 2px 6px -2px rgb(14 15 12 / 0.07);
-
-  /* --- Puente a shadcn/ui ------------------------------------------------
-     Los componentes de shadcn hablan FieldEquity sin tocarlos: cada variable
-     semántica suya se reapunta a un token de arriba. --primary es lima con
-     texto deep, que es exactamente la regla de acción primaria. */
-  --foreground: var(--text-primary);
-  --card: var(--background);
-  --card-foreground: var(--text-primary);
-  --popover: var(--background);
-  --popover-foreground: var(--text-primary);
-  --primary: var(--accent-soft);
-  --primary-foreground: var(--accent-deep);
-  --secondary: var(--surface);
-  --secondary-foreground: var(--text-primary);
-  --muted: var(--surface);
-  --muted-foreground: var(--text-muted);
-  --accent: var(--accent-tint);
-  --accent-foreground: var(--accent-deep);
-  --destructive: var(--danger-text);
-  --input: var(--border);
-  --ring: var(--border-strong);
-  /* El sidebar es la única superficie de chrome que NO hereda --surface: es un
-     gris neutro, sin el tinte verde de la familia. Un panel de 264px pintado
-     de verde pálido lee como color de marca y le da peso a la navegación, que
-     es justo lo que no queremos; en gris el verde queda reservado para lo que
-     significa algo (el área activa, los links). Misma luminancia que --surface
-     (~93%), así que el contraste contra --background no cambia. */
-  --sidebar: #ededed;
-  --sidebar-foreground: var(--text-primary);
-  --sidebar-primary: var(--accent-soft);
-  --sidebar-primary-foreground: var(--accent-deep);
-  --sidebar-accent: var(--accent-tint);
-  --sidebar-accent-foreground: var(--accent-deep);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--border-strong);
-}
-
-/* =============================================================================
-   Tailwind v4
-   ========================================================================== */
-
+/* Puente de tokens a Tailwind v4. */
 @theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-selected: var(--surface-selected);
+  --color-border-subtle: var(--border-subtle);
+  --color-control-border: var(--control-border);
+  --color-accent-hover: var(--accent-hover);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--text-primary);
@@ -254,6 +25,10 @@
   --color-accent-text: var(--accent-text);
   --color-accent-soft: var(--accent-soft);
   --color-accent-tint: var(--accent-tint);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-on-dark-line: var(--on-dark-line);
+  --color-on-dark-fill: var(--on-dark-fill);
 
   --color-info: var(--info-bg);
   --color-info-foreground: var(--info-text);
@@ -271,6 +46,14 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-serie-campos: var(--serie-campos);
+  --color-serie-hacienda: var(--serie-hacienda);
+  --color-serie-liquidez: var(--serie-liquidez);
+  --color-serie-alquiler: var(--serie-alquiler);
+  --color-serie-cobros: var(--serie-cobros);
+  --color-serie-total: var(--serie-total);
+  --color-serie-campos-on-dark: var(--serie-campos-on-dark);
+  --color-serie-hacienda-on-dark: var(--serie-hacienda-on-dark);
   --color-chart-background: var(--chart-background);
   --color-chart-foreground: var(--chart-foreground);
   --color-chart-foreground-muted: var(--chart-foreground-muted);
@@ -365,10 +148,95 @@
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
   --radius-pill: var(--radius-pill);
 
   --shadow-elev-1: var(--elev-1);
   --shadow-elev-2: var(--elev-2);
+}
+
+/* =============================================================================
+   Movimiento
+   =============================================================================
+   Las curvas por defecto de Tailwind son tibias: un ease-out que arranca casi
+   igual de lento que un ease. Estas pisan `ease-out` y `ease-in-out` en todo
+   el sistema, así cualquier utilidad que ya las use gana la curva fuerte sin
+   tocar el componente.
+
+   ease-out     entra / sale algo (popovers, modales, press). Arranca rápido,
+                que es justo el momento en que el ojo está mirando.
+   ease-in-out  algo que se mueve o cambia de tamaño en pantalla (sidebar).
+   ease-drawer  paneles que entran desde un borde.
+
+   Nunca ease-in: retrasa el arranque y la interfaz se siente lenta. */
+
+
+
+/* Todo lo que se aprieta se hunde un pelo. Es la confirmación de que la
+   interfaz escuchó el click, antes de que llegue cualquier respuesta. Solo
+   transiciona propiedades concretas: `transition-all` también anima ancho,
+   padding y lo que se cruce. */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+/* Popovers, selects y modales de shadcn. Se pisan acá, por data-slot, y no en
+   components/ui/ para que el CLI pueda seguir actualizando esos archivos.
+
+   Venían a 100ms con `ease`: más rápido de lo que el ojo llega a leer como
+   movimiento, con lo que el zoom-in-95 se veía como un salto. Ahora la salida
+   es más corta que la entrada: abrir es algo que el usuario está mirando,
+   cerrar es algo que ya decidió. */
+[data-slot="popover-content"],
+[data-slot="select-content"] {
+  animation-timing-function: var(--ease-out);
+
+  &[data-open] {
+    animation-duration: var(--duration-normal);
+  }
+  &[data-closed] {
+    animation-duration: var(--duration-fast);
+  }
+}
+
+[data-slot="dialog-content"],
+[data-slot="dialog-overlay"] {
+  animation-timing-function: var(--ease-out);
+
+  &[data-open] {
+    animation-duration: var(--duration-slow);
+  }
+  &[data-closed] {
+    animation-duration: var(--duration-fast);
+  }
+}
+
+/* Movimiento reducido: menos y más suave, no cero. Se queda el fundido de
+   opacidad, que ayuda a entender qué apareció; se va el zoom y el
+   desplazamiento. */
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  [data-slot="button"] {
+    transition-duration: 0ms;
+    &:active { scale: 1; }
+  }
+  [data-slot="popover-content"],
+  [data-slot="select-content"],
+  [data-slot="dialog-content"],
+  [data-slot="mobile-menu"] {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
 }
 
 /* =============================================================================
@@ -385,7 +253,7 @@
   }
 
   body {
-    background-color: var(--background);
+    background-color: var(--canvas);
     color: var(--text-primary);
     font-size: var(--text-body);
     line-height: var(--leading-body);
@@ -415,10 +283,54 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent-text);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
 }
+
+/* El estilo base-sera de shadcn usa esquinas rectas y línea inferior.
+   Este contrato visual unifica controles directos y wrappers del producto. */
+
+  [data-slot="button"] {
+    border-radius: var(--radius-md);
+    font-size: var(--text-body-sm);
+    letter-spacing: normal;
+    text-transform: none;
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  [data-slot="input"],
+  [data-slot="select-trigger"] {
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-md);
+    background-color: var(--background);
+    padding-inline: var(--space-3);
+  }
+  [data-slot="input"]:focus-visible,
+  [data-slot="select-trigger"]:focus-visible {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 3px var(--focus-halo);
+    outline: none;
+  }
+  [data-slot="input"][aria-invalid="true"],
+  [data-slot="select-trigger"][aria-invalid="true"] {
+    border-color: var(--danger-text);
+  }
+  [data-slot="dialog-content"] {
+    border-radius: var(--radius-xl);
+    box-shadow: var(--elev-2);
+  }
+  [data-slot="popover-content"],
+  [data-slot="select-content"] {
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elev-2);
+  }
+  [data-slot="dialog-title"] {
+    font-size: var(--text-h2);
+    letter-spacing: var(--tracking-h2);
+    text-transform: none;
+  }
 
 /* =============================================================================
    Preset de typeset
@@ -431,4 +343,36 @@
   --typeset-size: 16px;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;
+}
+
+@media (hover: hover) {
+  [data-slot="button"][data-variant="default"]:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press, [data-slot="button"] {
+    transition-duration: 0ms;
+    &:active { scale: 1; translate: none; transform: none; }
+  }
+  [data-slot="popover-content"], [data-slot="select-content"],
+  [data-slot="dialog-content"], [data-slot="dialog-overlay"] {
+    animation-duration: 0ms;
+  }
+}
+
+@media print {
+  body { background-color: var(--background); }
+}
+
+@media (max-width: 767px) {
+  [data-slot="input"],
+  [data-slot="select-trigger"][data-size="default"] {
+    height: var(--control-touch);
+    font-size: 16px;
+  }
+  [data-slot="button"][data-size="default"] {
+    min-height: var(--control-touch);
+  }
 }

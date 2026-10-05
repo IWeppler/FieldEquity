@@ -39,7 +39,7 @@ export function ProducirOAlquilar({
   );
 
   return (
-    <Panel label="Producir o alquilar" aside="por hectárea, en USD">
+    <Panel nivel={3} label="Producir o alquilar" aside="por hectárea, en USD">
       <div className="flex flex-col gap-4 px-4 py-4">
         <div>
           <div className="flex items-baseline justify-between gap-3">
@@ -60,8 +60,7 @@ export function ProducirOAlquilar({
               unit: false,
               decimals: 0,
             })}{" "}
-            kg de novillo por hectárea. Expuesto al clima y al precio de la
-            hacienda, y con el capital inmovilizado en el rodeo.
+            kg de novillo por hectárea.
           </p>
         </div>
 
@@ -81,9 +80,7 @@ export function ProducirOAlquilar({
           </div>
           {barra(rentaPorHectarea ?? 0, "bg-chart-scale-04")}
           <p className="text-caption text-text-muted mt-1">
-            Llega neto, sin riesgo climático ni de precio de la hacienda, y
-            libera el capital que estaría inmovilizado en vacas. El canon sí
-            sigue al precio del maíz.
+            El canon sí sigue al precio del maíz.
           </p>
         </div>
       </div>

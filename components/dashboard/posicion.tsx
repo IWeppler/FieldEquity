@@ -1,7 +1,6 @@
 import { Panel, PiePanel } from "@/components/dashboard/panel";
 import { FilaProporcion } from "@/components/dashboard/fila-proporcion";
 import type {
-  DescomposicionRetorno,
   Escenario,
   Liquidez,
   RendimientoEnEfectivo,
@@ -18,127 +17,7 @@ import { formatPercent } from "@/lib/format";
  * archivos de treinta líneas no agrega nada.
  */
 
-/* ------------------------------------------------- tierra contra operación */
 
-export function DescomposicionDelRetorno({
-  d,
-  dolares,
-}: {
-  d: DescomposicionRetorno;
-  dolares: (usd: number) => string;
-}) {
-  return (
-    <Panel
-      label="De dónde vino el retorno"
-      aside="en USD"
-      bodyClassName="flex flex-col"
-    >
-      <div className="flex flex-1 flex-col gap-1 px-4 pt-4 pb-2">
-        {/* Las dos barras se escalan contra el total: el largo dice qué parte
-            del retorno explicó cada cosa. */}
-        <FilaProporcion
-          label="Ganadería"
-          labelWidth="w-32"
-          proporcion={d.total !== 0 ? d.operacion / d.total : 0}
-          value={formatPercent(d.operacion, 1)}
-          trailing={formatPercent(d.total !== 0 ? d.operacion / d.total : 0, 0)}
-        />
-        {/* El alquiler es una fuente propia y no "otros ingresos": rinde
-            neto, sin clima y sin capital inmovilizado en hacienda. */}
-        <FilaProporcion
-          label="Alquiler"
-          labelWidth="w-32"
-          proporcion={d.total !== 0 ? d.alquiler / d.total : 0}
-          value={formatPercent(d.alquiler, 1)}
-          trailing={formatPercent(d.total !== 0 ? d.alquiler / d.total : 0, 0)}
-        />
-        <FilaProporcion
-          label="Tierra"
-          labelWidth="w-32"
-          proporcion={d.total !== 0 ? d.tierra / d.total : 0}
-          value={formatPercent(d.tierra, 1)}
-          trailing={formatPercent(d.parteDeLaTierra, 0)}
-          atenuada
-        />
-      </div>
-
-      <div className="border-border border-t px-4 py-3">
-        <p className="text-body-sm text-text-secondary">
-          La tierra se apreció{" "}
-          <strong className="text-text-primary font-semibold">
-            {dolares(d.apreciacionTierra)}
-          </strong>{" "}
-          sin que nadie criara una vaca, y el alquiler dejó{" "}
-          <strong className="text-text-primary font-semibold">
-            {dolares(d.renta)}.
-          </strong>{" "}
-          Lo que aportó administrar el rodeo es el{" "}
-          {formatPercent(d.operacion, 1)} sobre el capital.
-        </p>
-      </div>
-
-      <PiePanel
-        label="Retorno total del ejercicio"
-        value={formatPercent(d.total, 1)}
-      />
-    </Panel>
-  );
-}
-
-/* ----------------------------------------------------------------- liquidez */
-
-export function PanelLiquidez({
-  l,
-  dolares,
-}: {
-  l: Liquidez;
-  dolares: (usd: number) => string;
-}) {
-  const parte = (v: number) => (l.total > 0 ? v / l.total : 0);
-
-  return (
-    <Panel
-      label="Qué parte es convertible"
-      aside="en USD"
-      bodyClassName="flex flex-col"
-    >
-      <div className="flex flex-1 flex-col gap-1 px-4 pt-4 pb-2">
-        <FilaProporcion
-          label="Tierra"
-          labelWidth="w-32"
-          proporcion={parte(l.tierra)}
-          value={formatPercent(parte(l.tierra), 0)}
-          atenuada
-        />
-        <FilaProporcion
-          label="Vientres y toros"
-          labelWidth="w-32"
-          proporcion={parte(l.estructural)}
-          value={formatPercent(parte(l.estructural), 0)}
-          atenuada
-        />
-        <FilaProporcion
-          label="Hacienda vendible"
-          labelWidth="w-32"
-          proporcion={parte(l.realizable)}
-          value={formatPercent(parte(l.realizable), 0)}
-        />
-      </div>
-
-      <div className="border-border border-t px-4 py-3">
-        <p className="text-body-sm text-text-secondary">
-          Los vientres son capital de trabajo, no mercadería: venderlos deja al
-          campo sin terneros el año que viene.
-        </p>
-      </div>
-
-      <PiePanel
-        label="Se puede vender en 90 días sin romper nada"
-        value={`${dolares(l.realizable)} · ${formatPercent(l.parteRealizable, 0)}`}
-      />
-    </Panel>
-  );
-}
 
 /* ------------------------------------------------------------ sensibilidad */
 
@@ -151,6 +30,7 @@ export function Sensibilidad({
 }) {
   return (
     <Panel
+      nivel={3}
       label="Si se mueve el precio de la hacienda"
       aside="en USD"
       bodyClassName="flex flex-col"
@@ -216,13 +96,6 @@ export function Sensibilidad({
           </tbody>
         </table>
       </div>
-
-      <div className="border-border border-t px-4 py-3">
-        <p className="text-caption text-text-muted">
-          El rodeo está valuado a mercado. Estos son cinco supuestos explícitos,
-          no un pronóstico: el sistema no proyecta precios.
-        </p>
-      </div>
     </Panel>
   );
 }
@@ -240,6 +113,7 @@ export function PerfilDeRiesgo({
 }) {
   return (
     <Panel
+      nivel={3}
       label="Perfil del activo"
       aside={`${v.ejercicios} ejercicios · en USD`}
       bodyClassName="flex flex-col"
@@ -297,10 +171,6 @@ export function PerfilDeRiesgo({
             {formatPercent(efectivo.retenido, 1)}
           </span>
         </div>
-        <p className="text-caption text-text-muted mt-2">
-          El patrimonio puede crecer sin que salga plata: la ganancia queda en
-          forma de más vacas.
-        </p>
       </div>
     </Panel>
   );

@@ -26,7 +26,7 @@ export function valorDelCampo(campos: Campo[]): number {
  * Capital invertido: campo más hacienda.
  *
  * La tierra entra porque es capital inmovilizado del dueño: medir el retorno
- * contra el rodeo solo lo multiplica por cinco y da una lectura que ninguna
+ * contra el ganado solo lo multiplica por cinco y da una lectura que ninguna
  * otra inversión podría igualar — no porque el negocio sea extraordinario,
  * sino porque el denominador está mal.
  */

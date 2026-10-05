@@ -84,6 +84,8 @@ export type FilaReconciliacion = {
   compras: number;
   ventas: number;
   muertes: number;
+  /** Cambios de categoría: bajas en una, altas en otra. Suman cero en total. */
+  cambios: number;
   ajustes: number;
   /** Lo que debería haber según los movimientos. */
   teorico: number;
@@ -109,7 +111,7 @@ export type Reconciliacion = {
  *
  * `desde` es el conteo anterior; si no hay, se arranca en cero y la
  * reconciliación mide todo lo cargado hasta la fecha, que sirve igual para
- * detectar un rodeo que nunca se dio de alta.
+ * detectar un ganado que nunca se dio de alta.
  */
 export async function reconciliar(hasta: string): Promise<Reconciliacion> {
   const supabase = await crearClienteServidor();
@@ -141,7 +143,26 @@ export async function reconciliar(hasta: string): Promise<Reconciliacion> {
 
   if (desde) consulta = consulta.gt("fecha", desde);
 
-  const { data: movimientos } = await consulta;
+  // Ventas y compras salen de sus tablas, no de movimientos_hacienda: ahí es
+  // donde se cargan. Sin esto, cada venta aparecía como cabezas "que faltan"
+  // en el conteo.
+  let consultaVentas = supabase
+    .from("ventas")
+    .select("cantidad, categorias_hacienda(nombre)")
+    .is("deleted_at", null)
+    .lte("fecha", hasta);
+  let consultaCompras = supabase
+    .from("compras")
+    .select("cantidad, categorias_hacienda(nombre)")
+    .is("deleted_at", null)
+    .lte("fecha", hasta);
+  if (desde) {
+    consultaVentas = consultaVentas.gt("fecha", desde);
+    consultaCompras = consultaCompras.gt("fecha", desde);
+  }
+
+  const [{ data: movimientos }, { data: ventas }, { data: compras }] =
+    await Promise.all([consulta, consultaVentas, consultaCompras]);
 
   const acumulado = new Map<string, FilaReconciliacion>();
   const fila = (categoria: string) => {
@@ -153,6 +174,7 @@ export async function reconciliar(hasta: string): Promise<Reconciliacion> {
         compras: 0,
         ventas: 0,
         muertes: 0,
+        cambios: 0,
         ajustes: 0,
         teorico: 0,
         contado: contado.get(categoria) ?? 0,
@@ -173,18 +195,31 @@ export async function reconciliar(hasta: string): Promise<Reconciliacion> {
     const f = fila(categoria);
     const cantidad = Number(m.cantidad);
 
-    // El traslado mueve de potrero, no cambia el total del campo.
-    if (m.tipo === "traslado") continue;
+    // El traslado mueve de potrero, no cambia el total del campo. Ventas y
+    // compras se cuentan abajo, desde sus tablas: acá se ignoran para no
+    // contarlas dos veces.
+    if (m.tipo === "traslado" || m.tipo === "venta" || m.tipo === "compra")
+      continue;
     if (m.tipo === "nacimiento") f.nacimientos += cantidad;
-    else if (m.tipo === "compra") f.compras += cantidad;
-    else if (m.tipo === "venta") f.ventas += cantidad;
     else if (m.tipo === "muerte") f.muertes += cantidad;
+    else if (m.tipo === "recategorizacion") f.cambios += cantidad;
     else f.ajustes += cantidad;
   }
 
+  const nombreDe = (r: unknown) =>
+    (Array.isArray(r) ? r[0] : (r as { nombre: string } | null))?.nombre ?? "—";
+  for (const v of ventas ?? []) fila(nombreDe(v.categorias_hacienda)).ventas -= Number(v.cantidad);
+  for (const c of compras ?? []) fila(nombreDe(c.categorias_hacienda)).compras += Number(c.cantidad);
+
   const filas = [...acumulado.values()].map((f) => {
     const teorico =
-      f.inicial + f.nacimientos + f.compras + f.ventas + f.muertes + f.ajustes;
+      f.inicial +
+      f.nacimientos +
+      f.compras +
+      f.ventas +
+      f.muertes +
+      f.cambios +
+      f.ajustes;
     return { ...f, teorico, diferencia: f.contado - teorico };
   });
 

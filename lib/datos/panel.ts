@@ -26,7 +26,7 @@ import { superficieDelPeriodo, receptividadVigente } from "@/lib/superficie";
 /**
  * Todo lo que el dashboard necesita, leído de la base y en una sola pasada.
  *
- * Antes esta pantalla mezclaba: el rodeo salía de Supabase y el resultado, la
+ * Antes esta pantalla mezclaba: el ganado salía de Supabase y el resultado, la
  * exposición y la serie de hacienda salían de `lib/fixtures.ts`. Eso hacía algo
  * peor que mostrar datos viejos —- mostraba una pantalla donde algunos números
  * respondían a lo cargado y otros no, sin ninguna marca que los distinguiera.
@@ -198,6 +198,13 @@ export async function traerPanel(ejercicio: Ejercicio | null) {
       ejercicio: `${inicio}/${String(inicio + 1).slice(2)}`,
       hacienda: valor,
       cabezas: delDia.reduce((total, c) => total + c.cabezas, 0),
+      kilos: delDia.reduce(
+        (total, c) =>
+          total +
+          c.cabezas *
+            (c.pesoPromedio || parametroDe(c.categoria, parametros).pesoKg),
+        0,
+      ),
     };
   });
 
@@ -249,10 +256,98 @@ export async function traerPanel(ejercicio: Ejercicio | null) {
       )
     : null;
 
+  /* ------------------------------------------- producción entre dos conteos */
+
+  // La producción se mide entre dos fotos del rodeo, con las ventas y compras
+  // de ESE mismo lapso. Medirla con el inventario de un período y las ventas
+  // de otro daba un número sin sentido: el conteo "de apertura" podía ser de
+  // hace ocho años y las ventas, solo las del ejercicio.
+  //
+  // El conteo final es el último dentro del ejercicio (hasta hoy); el inicial,
+  // el conteo anterior a ese. Si están a más de dos años, no se mide: sería
+  // repartir en una sola cifra lo que pasó en muchas campañas.
+  const MAX_DIAS_ENTRE_CONTEOS = 730;
+  const hoyIso = new Date().toISOString().slice(0, 10);
+  const tope = hasta < hoyIso ? hasta : hoyIso;
+  const fechasConteo = [...new Set(conteos.map((c) => c.fecha))].sort();
+  const conteoFinal =
+    [...fechasConteo].reverse().find((f) => f >= desde && f <= tope) ?? null;
+  const conteoInicial = conteoFinal
+    ? (fechasConteo.filter((f) => f < conteoFinal).at(-1) ?? null)
+    : null;
+  const diasEntreConteos =
+    conteoInicial && conteoFinal
+      ? Math.round(
+          (new Date(conteoFinal).getTime() - new Date(conteoInicial).getTime()) /
+            86_400_000,
+        )
+      : null;
+
+  const filasDe = (fecha: string) =>
+    conteos
+      .filter((c) => c.fecha === fecha)
+      .map((c) => ({
+        categoria: c.categoria,
+        cabezas: c.cabezas,
+        pesoPromedio: c.pesoPromedio ?? undefined,
+      }));
+
+  let produccionVentana: {
+    desde: string;
+    hasta: string;
+    dias: number;
+    stockFinal: { categoria: string; cabezas: number; pesoPromedio?: number }[];
+    inventarioInicial: number;
+    kilosVendidos: number;
+    kilosComprados: number;
+    gastoOperativo: number;
+    hectareas: number;
+  } | null = null;
+  let produccionFalta: string | null = null;
+
+  if (!conteoFinal) {
+    produccionFalta =
+      "No hay ningún conteo dentro del ejercicio: sin una foto del rodeo en el período no hay contra qué medir cuánto se produjo.";
+  } else if (!conteoInicial) {
+    produccionFalta =
+      "Hay un solo conteo cargado: hacen falta dos para medir cuánto se produjo entre uno y otro.";
+  } else if ((diasEntreConteos ?? 0) > MAX_DIAS_ENTRE_CONTEOS) {
+    produccionFalta = `El conteo anterior al del ${conteoFinal.split("-").reverse().join("/")} es del ${conteoInicial.split("-").reverse().join("/")}: están a más de dos años y la producción mezclaría varias campañas. Hace falta un conteo más cercano.`;
+  } else {
+    // Día siguiente al conteo inicial: lo que se vendió ese día ya no estaba
+    // en la foto, o sí —- no se sabe—, y contarlo en los dos lados es peor.
+    const siguiente = new Date(`${conteoInicial}T12:00:00`);
+    siguiente.setDate(siguiente.getDate() + 1);
+    const ventana = { desde: siguiente.toISOString().slice(0, 10), hasta: conteoFinal };
+    const [ventasV, comprasV, gastosV] = await Promise.all([
+      traerVentas(ventana),
+      traerCompras(ventana),
+      traerGastos(ventana),
+    ]);
+    produccionVentana = {
+      desde: conteoInicial,
+      hasta: conteoFinal,
+      dias: diasEntreConteos ?? 0,
+      stockFinal: filasDe(conteoFinal),
+      inventarioInicial: kilosDeStock(filasDe(conteoInicial), parametros),
+      kilosVendidos: ventasV.reduce((a, v) => a + v.kilos, 0),
+      kilosComprados: comprasV.reduce((a, c) => a + c.kilos, 0),
+      gastoOperativo: gastosV
+        .filter((g) => g.naturaleza === "operativo")
+        .reduce((a, g) => a + g.monto, 0),
+      hectareas: superficieDelPeriodo(usos, conteoInicial, conteoFinal, campos)
+        .ganadera,
+    };
+  }
+
   return {
     ejercicio,
     cierre,
     stock,
+    /** La producción se mide entre estos dos conteos. Null si no se puede. */
+    produccionVentana,
+    /** Por qué no se puede medir la producción, dicho para quien lo lee. */
+    produccionFalta,
     parametros,
     precios,
     categorias,

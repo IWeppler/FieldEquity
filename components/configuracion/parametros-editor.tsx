@@ -21,10 +21,10 @@ import { formatHead, formatKg } from "@/lib/format";
  *
  * Los valores que vienen cargados son de referencia (escala de Cocimano,
  * INTA). Están para que el sistema calcule desde el primer día, no porque sean
- * los de este rodeo: el peso real lo sabe quien lo mira todos los días, y por
+ * los de este ganado: el peso real lo sabe quien lo mira todos los días, y por
  * eso las dos columnas se editan.
  *
- * Abajo, en vivo, qué le hace cada cambio al rodeo de hoy. Un parámetro que se
+ * Abajo, en vivo, qué le hace cada cambio al ganado de hoy. Un parámetro que se
  * toca a ciegas es un parámetro que se toca mal.
  */
 export function ParametrosEditor({

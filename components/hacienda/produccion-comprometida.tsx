@@ -90,7 +90,7 @@ export function ProduccionComprometida({
       <div className="border-border border-t px-4 py-3">
         <p className="text-caption text-text-muted">
           Sale del inventario y de los tactos ya hechos: cuántos animales van a
-          estar, no cuánto van a valer. El sistema no proyecta precios.
+          estar, no cuánto van a valer.
         </p>
       </div>
     </Panel>

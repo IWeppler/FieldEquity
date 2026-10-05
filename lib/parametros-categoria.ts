@@ -12,7 +12,7 @@
  *     mucha hacienda encima.
  *
  * Los valores de acá son de referencia (escala de Cocimano, INTA) y están para
- * que el sistema calcule desde el primer día. El peso real del rodeo lo sabe
+ * que el sistema calcule desde el primer día. El peso real del ganado lo sabe
  * quien lo mira todos los días: los dos se editan en Configuración.
  */
 

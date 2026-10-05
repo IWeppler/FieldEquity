@@ -4,7 +4,7 @@ import { RiLogoutBoxRLine } from "@remixicon/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cerrarSesion } from "@/app/login/acciones";
-import { AREAS, isActive } from "./nav-config";
+import { AREAS, SECCIONES, isActive, type NavArea } from "./nav-config";
 import { useSidebarCollapse } from "./sidebar-collapse";
 import { EXPLOTACION } from "@/lib/dominio";
 import { cn } from "@/lib/utils";
@@ -13,24 +13,31 @@ import { cn } from "@/lib/utils";
  * Sidebar de desktop: un panel sobre --surface contra el contenido sobre
  * --background.
  *
- * Desktop es la superficie de CARGA del Administrador. Las cuatro áreas están
- * siempre a la vista, sin menús que haya que descubrir, y cada una lleva
- * escrito para qué sirve en lenguaje del campo.
+ * Desktop es la superficie de CARGA del Administrador. Las áreas están
+ * siempre a la vista, sin menús que haya que descubrir, agrupadas por uso:
+ * lo del día a día arriba, patrimonio y cierre en el medio, y lo del sistema
+ * (importar, ajustes) abajo de todo, junto a salir. Filas de una línea: la
+ * descripción de cada área hacía scrollear el sidebar.
  *
  * Plegado (desde el botón del navbar) quedan solo los iconos: se pierde la
  * explicación, no la navegación. Las áreas siguen todas visibles y en el mismo
  * orden, así que la posición aprendida sigue valiendo.
+ *
+ * Solo áreas, sin sus secciones: las secciones ya están en las pestañas de
+ * arriba del contenido y en el breadcrumb. Repetirlas acá alargaba la lista
+ * hasta hacerla scrollear y movía de lugar las áreas de abajo según dónde
+ * estuvieras parado.
  */
-export type UsuarioSidebar = { nombre: string; rol: string };
+export type UsuarioSidebar = { nombre: string };
 
-export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
+export function SidebarNav() {
   const pathname = usePathname();
   const { collapsed } = useSidebarCollapse();
 
   return (
     <aside
       className={cn(
-        "bg-sidebar border-border hidden h-dvh shrink-0 flex-col border-r transition-[width] duration-200 lg:flex",
+        "bg-sidebar border-border hidden h-dvh shrink-0 flex-col border-r transition-[width] duration-[var(--duration-normal)] ease-in-out motion-reduce:transition-none lg:flex",
         collapsed ? "w-[72px]" : "w-[264px]",
       )}
     >
@@ -43,13 +50,12 @@ export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
         {collapsed ? (
           <span
             className="text-label text-text-muted uppercase"
-            title={`FieldEquity · ${EXPLOTACION.nombre}`}
+            title={`${EXPLOTACION.nombre}`}
           >
-            FE
+            LML
           </span>
         ) : (
           <div className="min-w-0">
-            <p className="text-label text-text-muted uppercase">FieldEquity</p>
             <p className="text-body-sm text-text-primary truncate">
               {EXPLOTACION.nombre}
             </p>
@@ -57,103 +63,59 @@ export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
         )}
       </div>
 
-      {/* min-h-0 + overflow-y-auto: si algún día hay más áreas que alto de
-          pantalla, scrollea la lista y no el sidebar entero. */}
+      {/* min-h-0 + overflow-y-auto: en una pantalla baja scrollea la lista y
+          no el sidebar entero. La barra es fina y del color del borde para que
+          no compita con los iconos; overscroll-contain evita que al llegar al
+          final se arrastre el contenido de al lado. */}
       <nav
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-color:var(--border-strong)_transparent] [scrollbar-width:thin]"
         aria-label="Principal"
       >
-        {AREAS.map((area) => {
-          const active = isActive(pathname, area.href);
-          const Icon = area.icon;
+        {SECCIONES.map((sec, i) => {
+          const areas = AREAS.filter((a) => a.seccion === sec.id);
+          if (areas.length === 0) return null;
           return (
-            <div key={area.href}>
-              <Link
-                href={area.href}
-                aria-current={active ? "page" : undefined}
-                title={
-                  collapsed ? `${area.label} · ${area.question}` : undefined
-                }
-                className={cn(
-                  "flex rounded-md transition-colors",
-                  collapsed
-                    ? "items-center justify-center p-2.5"
-                    : "items-start gap-3 px-3 py-2.5",
-                  active
-                    ? "bg-background text-text-primary shadow-elev-1"
-                    : "text-text-secondary hover:bg-background/60",
-                )}
-              >
-                <Icon
-                  size={20}
-                  className={cn(
-                    "shrink-0",
-                    !collapsed && "mt-0.5",
-                    active ? "text-accent-text" : "text-text-muted",
-                  )}
-                  aria-hidden
-                />
-                {collapsed ? (
-                  <span className="sr-only">{area.label}</span>
-                ) : (
-                  <span className="flex min-w-0 flex-col">
-                    <span className="text-body font-medium">{area.label}</span>
-                    <span className="text-caption text-text-muted">
-                      {area.question}
-                    </span>
-                  </span>
-                )}
-              </Link>
-
-              {!collapsed && active && area.sub && (
-                <ul className="border-border mt-1 mb-1 ml-[26px] flex flex-col border-l pl-3">
-                  {area.sub.map((item) => {
-                    const subActive = isActive(pathname, item.href);
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          aria-current={subActive ? "page" : undefined}
-                          className={cn(
-                            "text-body-sm block rounded-sm px-2 py-1.5 transition-colors",
-                            subActive
-                              ? "text-accent-text font-semibold"
-                              : "text-text-secondary hover:text-text-primary",
-                          )}
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+            <div
+              key={sec.id}
+              role="group"
+              aria-label={sec.label}
+              className={cn(
+                "flex flex-col gap-0.5",
+                // Sistema va pegado abajo: se usa poco y no tiene que
+                // competir con lo del día a día.
+                sec.id === "sistema" ? "mt-auto pt-3" : i > 0 && "pt-4",
               )}
+            >
+              {collapsed ? (
+                i > 0 && <hr className="border-border mx-2 mb-2" aria-hidden />
+              ) : (
+                <p className="text-label text-text-muted px-3 pb-1.5 uppercase">
+                  {sec.label}
+                </p>
+              )}
+              {areas.map((area) => (
+                <ItemArea
+                  key={area.href}
+                  area={area}
+                  activa={isActive(pathname, area.href)}
+                  plegado={collapsed}
+                />
+              ))}
             </div>
           );
         })}
       </nav>
 
-      {/* Abajo de todo, fijo: quién está adentro y cómo salir. Es lo último
-          que se busca, así que ocupa el borde inferior y no la lista. */}
+      {/* Abajo de todo, fijo: cómo salir. Quién está adentro lo dice el
+          navbar, a la derecha. */}
       <div
         className={cn(
           "border-border shrink-0 border-t",
           collapsed
             ? "flex justify-center p-2"
-            : "flex flex-col gap-3 px-5 py-4",
+            : "flex flex-col gap-3 px-5 py-2",
         )}
       >
-        {!collapsed && (
-          <div className="min-w-0">
-            <p className="text-body-sm text-text-primary truncate font-medium">
-              {usuario.nombre}
-            </p>
-            <p className="text-caption text-text-muted truncate">
-              {usuario.rol}
-            </p>
-          </div>
-        )}
-
         {/* Server Action: la sesión de Supabase vive en cookies httpOnly, así
             que cerrarla es del lado del servidor y no desde el navegador. */}
         <button
@@ -161,7 +123,7 @@ export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
           onClick={() => cerrarSesion()}
           title={collapsed ? "Cerrar sesión" : undefined}
           className={cn(
-            "text-text-secondary hover:bg-background hover:text-text-primary flex items-center rounded-md transition-colors",
+            "text-text-secondary hover:bg-background hover:text-text-primary flex items-center rounded-md press cursor-pointer",
             collapsed
               ? "size-9 justify-center"
               : "text-body-sm h-9 justify-start gap-2 px-2 -mx-2",
@@ -176,5 +138,50 @@ export function SidebarNav({ usuario }: { usuario: UsuarioSidebar }) {
         </button>
       </div>
     </aside>
+  );
+}
+
+function ItemArea({
+  area,
+  activa,
+  plegado,
+}: {
+  area: NavArea;
+  activa: boolean;
+  plegado: boolean;
+}) {
+  const Icon = area.icon;
+  return (
+    <Link
+      href={area.href}
+      aria-current={activa ? "page" : undefined}
+      title={plegado ? area.label : undefined}
+      className={cn(
+        "relative flex items-center rounded-md transition-colors",
+        plegado ? "justify-center p-2.5" : "h-9 gap-3 px-3",
+        activa
+          ? "bg-background text-text-primary shadow-elev-1 font-semibold"
+          : "text-text-secondary hover:bg-background/60 hover:text-text-primary",
+      )}
+    >
+      {/* La marca de la izquierda dice dónde estás sin depender solo del
+          fondo, que en algunos monitores casi no se distingue. */}
+      {activa && !plegado && (
+        <span
+          className="bg-accent-text absolute top-2 bottom-2 left-0 w-[3px] rounded-full"
+          aria-hidden
+        />
+      )}
+      <Icon
+        size={18}
+        className={cn("shrink-0", activa ? "text-accent-text" : "text-text-muted")}
+        aria-hidden
+      />
+      {plegado ? (
+        <span className="sr-only">{area.label}</span>
+      ) : (
+        <span className="text-body-sm truncate">{area.label}</span>
+      )}
+    </Link>
   );
 }

@@ -89,7 +89,7 @@ function ListaEditable({
                     type="button"
                     aria-label={`Quitar ${f.nombre || "la fila"}`}
                     onClick={() => setFilas(filas.filter((x) => x.id !== f.id))}
-                    className="text-text-muted hover:text-danger-foreground transition-colors"
+                    className="text-text-muted hover:text-danger-foreground press"
                   >
                     <RiDeleteBinLine size={16} aria-hidden />
                   </button>

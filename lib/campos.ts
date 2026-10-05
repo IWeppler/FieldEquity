@@ -9,7 +9,7 @@ import type { Campo } from "@/lib/dominio";
  *   - **Propias**: todas las hectáreas del dueño. Son el capital.
  *   - **Arrendadas**: las que le dio a un tercero. Siguen siendo capital —- se
  *     prestan, no se pierden —- pero rinden renta, no terneros.
- *   - **Ganaderas**: propias menos alquiladas. Son las que sostienen el rodeo,
+ *   - **Ganaderas**: propias menos alquiladas. Son las que sostienen el ganado,
  *     y por lo tanto la base de toda cifra productiva por hectárea.
  *
  * Usar propias donde va ganaderas hace ver la carga más liviana de lo que es;

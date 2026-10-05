@@ -110,7 +110,7 @@ export function Pagination({
                 aria-label={`Página ${p}`}
                 data-numeric
                 className={cn(
-                  "text-caption h-9 min-w-9 rounded-md px-2 transition-colors",
+                  "text-caption h-9 min-w-9 rounded-md px-2 press",
                   p === actual
                     ? "bg-accent-tint text-accent-text font-semibold"
                     : "text-text-secondary hover:bg-surface",
@@ -152,7 +152,7 @@ function PageButton({
       disabled={disabled}
       aria-label={label}
       className={cn(
-        "text-text-secondary flex h-9 w-9 items-center justify-center rounded-md transition-colors",
+        "text-text-secondary flex h-9 w-9 items-center justify-center rounded-md press",
         "hover:bg-surface disabled:pointer-events-none disabled:opacity-35",
       )}
     >

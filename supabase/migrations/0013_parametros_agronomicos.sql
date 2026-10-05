@@ -8,7 +8,7 @@
 -- distingue un campo bien manejado de uno que solo tiene mucha hacienda encima.
 --
 -- Los dos son editables a propósito: los valores por defecto son de referencia
--- (INTA), y el peso real de un rodeo lo sabe quien lo mira todos los días.
+-- (INTA), y el peso real de un ganado lo sabe quien lo mira todos los días.
 
 alter table public.categorias_hacienda
   add column if not exists peso_promedio_kg numeric(8, 2)

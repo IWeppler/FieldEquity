@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { ConAyuda } from "@/components/primitives/info-tip";
 
 /**
  * La respuesta del dashboard, en una banda sobre --accent-deep.
@@ -15,7 +16,7 @@ import { cn } from "@/lib/utils";
  */
 export function CintaRetorno({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-accent-deep grid grid-cols-1 overflow-hidden rounded-md lg:grid-cols-[1.35fr_1.15fr_1fr]">
+    <div className="bg-accent-deep grid grid-cols-1 overflow-hidden rounded-lg lg:grid-cols-[1.35fr_1.15fr_1fr]">
       {children}
     </div>
   );
@@ -26,6 +27,7 @@ export function CeldaRetorno({
   value,
   delta,
   hint,
+  ayuda,
   destacada = false,
   ultima = false,
 }: {
@@ -34,6 +36,8 @@ export function CeldaRetorno({
   /** Texto ya formateado: "+1,2 pp", "+3,9%". */
   delta?: string;
   hint?: string;
+  /** Qué es el número y cómo se calcula. */
+  ayuda?: ReactNode;
   /** La primera celda: cifra a 32px. */
   destacada?: boolean;
   /** Sin divisor a la derecha. */
@@ -46,15 +50,19 @@ export function CeldaRetorno({
         // El divisor es lima translúcido y no --border: sobre la superficie
         // oscura un hairline gris desaparece.
         !ultima &&
-          "border-b border-[rgb(169_230_101/0.22)] lg:border-r lg:border-b-0",
+          "border-on-dark-line border-b lg:border-r lg:border-b-0",
       )}
     >
-      <p className="text-label text-accent-soft uppercase">{label}</p>
+      <p className="text-label text-accent-soft uppercase">
+        <ConAyuda ayuda={ayuda} tono="oscuro">
+          {label}
+        </ConAyuda>
+      </p>
       <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
         <span
           data-numeric
           className={cn(
-            "text-background font-semibold whitespace-nowrap",
+            "text-on-dark font-semibold whitespace-nowrap",
             destacada ? "text-metric-xl" : "text-metric",
           )}
         >
@@ -70,7 +78,7 @@ export function CeldaRetorno({
         )}
       </div>
       {hint && (
-        <p className="text-caption mt-1.5 text-[rgb(254_255_254/0.7)]">
+        <p className="text-caption text-on-dark-muted mt-1.5">
           {hint}
         </p>
       )}

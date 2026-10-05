@@ -1,20 +1,28 @@
 "use client";
 
-import { RiSidebarFoldLine, RiSidebarUnfoldLine } from "@remixicon/react";
+import Link from "next/link";
+import {
+  RiArrowRightSLine,
+  RiSidebarFoldLine,
+  RiSidebarUnfoldLine,
+} from "@remixicon/react";
 import { usePathname } from "next/navigation";
 
 import { SwitchMoneda } from "@/components/moneda/switch-moneda";
-import { areaForPath } from "./nav-config";
+import type { Notificacion } from "@/lib/datos/notificaciones";
+import { Campana } from "./campana";
+import { SelectorEjercicio } from "./selector-ejercicio";
+import { migasDe } from "./nav-config";
 import { useSidebarCollapse } from "./sidebar-collapse";
-import { EXPLOTACION } from "@/lib/dominio";
-import { formatDate, formatHead } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import type { TipoCambioVigente } from "@/lib/tipo-cambio";
 
 /**
- * Navbar de desktop: dice dónde estás y deja plegar el sidebar.
+ * Navbar de desktop: dónde estás, con qué dólar se convierte y quién está
+ * adentro.
  *
  * Es sticky porque la columna de contenido es la única que scrollea: bajando
- * por una tabla larga se sigue viendo de qué área es la tabla, y el botón de
+ * por una tabla larga se sigue viendo en qué pantalla estás, y el botón de
  * plegado queda a mano justo cuando el ancho hace falta.
  *
  * En mobile no existe: ahí no hay sidebar que plegar y el título ya lo pone
@@ -22,74 +30,104 @@ import type { TipoCambioVigente } from "@/lib/tipo-cambio";
  */
 export function Topbar({
   tipoCambio,
-  campos,
-  hectareas,
+  usuario,
+  notificaciones,
+  ejercicio,
 }: {
   tipoCambio: TipoCambioVigente | null;
-  /** Cuántos campos hay cargados. Antes salía de un fixture. */
-  campos: number;
-  /** Hectáreas propias, de la base. */
-  hectareas: number;
+  usuario: { nombre: string };
+  notificaciones: Notificacion[];
+  ejercicio: Parameters<typeof SelectorEjercicio>[0];
 }) {
   const pathname = usePathname();
-  const area = areaForPath(pathname);
+  const migas = migasDe(pathname);
   const { collapsed, toggle } = useSidebarCollapse();
 
   const Icon = collapsed ? RiSidebarUnfoldLine : RiSidebarFoldLine;
   const label = collapsed ? "Expandir el menú" : "Plegar el menú";
 
   return (
-    <header className="bg-background/85 border-border sticky top-0 z-20 hidden h-14 shrink-0 items-center gap-3 border-b px-4 backdrop-blur lg:flex">
+    <header className="bg-background/95 border-border sticky top-0 z-20 hidden h-14 shrink-0 items-center gap-3 border-b px-[var(--page-gutter)] backdrop-blur lg:flex">
       <button
         type="button"
         onClick={toggle}
         aria-label={label}
         aria-expanded={!collapsed}
         title={label}
-        className="text-text-muted hover:bg-surface hover:text-text-primary focus-visible:outline-accent-text -ml-1 flex size-9 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="text-text-muted hover:bg-surface hover:text-text-primary focus-visible:outline-accent-text -ml-1 flex size-9 shrink-0 items-center justify-center rounded-md press focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <Icon size={20} aria-hidden />
       </button>
 
-      {area && (
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h1 className="text-h3 text-text-primary shrink-0">{area.label}</h1>
-          <span className="text-text-muted shrink-0" aria-hidden>
-            ·
-          </span>
-          <p className="text-body-sm text-text-secondary truncate">
-            {area.question}
-          </p>
-        </div>
+      {/* Breadcrumb: cada tramo menos el último lleva de vuelta un nivel. */}
+      {migas.length > 0 && (
+        <nav aria-label="Ruta" className="min-w-0">
+          <ol className="text-body-sm flex min-w-0 items-center gap-1">
+            {migas.map((m, i) => {
+              const ultima = i === migas.length - 1;
+              return (
+                <li key={m.href} className="flex min-w-0 items-center gap-1">
+                  {i > 0 && (
+                    <RiArrowRightSLine
+                      size={16}
+                      className="text-text-muted shrink-0"
+                      aria-hidden
+                    />
+                  )}
+                  {ultima ? (
+                    <span
+                      aria-current="page"
+                      className="text-text-primary truncate font-semibold"
+                    >
+                      {m.label}
+                    </span>
+                  ) : (
+                    <Link
+                      href={m.href}
+                      className="text-text-secondary hover:text-text-primary truncate"
+                    >
+                      {m.label}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       )}
 
-      {/* Contexto del establecimiento: no cambia con la ruta, así que vive en
-          el marco y no en el dashboard. El tipo de cambio va acá porque toda
-          cifra en dólares de cualquier pantalla se convirtió con ese número:
-          si está viejo, conviene verlo antes de leer los importes. */}
-      <p className="text-caption text-text-muted ml-auto hidden shrink-0 truncate xl:block">
-        {EXPLOTACION.nombre} · {campos} campos · {formatHead(hectareas)} ha ·{" "}
-        {tipoCambio ? (
-          <>
-            <span data-numeric>{tipoCambio.valor.toLocaleString("es-AR")}</span>{" "}
-            ARS/USD {tipoCambio.fuente} al {formatDate(tipoCambio.fecha)}
-            {/* Tres días es fin de semana largo; más que eso, el dato quedó
-                viejo y conviene saberlo ANTES de leer los importes. */}
-            {tipoCambio.antiguedadEnDias > 3 && (
-              <span className="text-danger-foreground">
-                {" "}
-                · hace {tipoCambio.antiguedadEnDias} días
-              </span>
-            )}
-          </>
-        ) : (
-          <span className="text-danger-foreground">Sin cotización cargada</span>
-        )}
-      </p>
+      {/* Los dos controles que cambian cómo se leen todos los números: qué
+          período y en qué moneda. La cotización con la que se convierte queda
+          en el título del switch, y si está vieja se avisa con un punto. */}
+      <SelectorEjercicio {...ejercicio} className="ml-auto" />
 
       {/* La moneda vive en el marco, no en cada pantalla: cambia TODA la app de
           una vez y se ve en qué está parado sin bajar a mirar una cifra. */}
-      <SwitchMoneda className="ml-auto xl:ml-3" />
+      <span
+        className="relative"
+        title={
+          tipoCambio
+            ? `Dólar ${tipoCambio.fuente} ${tipoCambio.valor.toLocaleString("es-AR")} al ${formatDate(tipoCambio.fecha)}${tipoCambio.antiguedadEnDias > 3 ? ` · hace ${tipoCambio.antiguedadEnDias} días` : ""}`
+            : "Sin cotización cargada"
+        }
+      >
+        <SwitchMoneda />
+        {(!tipoCambio || tipoCambio.antiguedadEnDias > 3) && (
+          <span
+            className="bg-danger-foreground absolute -top-0.5 -right-0.5 size-2 rounded-full"
+            aria-label="La cotización del dólar está desactualizada"
+          />
+        )}
+      </span>
+
+      <Campana notificaciones={notificaciones} />
+
+      <span
+        className="border-border text-body-sm text-text-primary max-w-48 shrink-0 truncate border-l pl-3 font-medium"
+        title={usuario.nombre}
+      >
+        {usuario.nombre}
+      </span>
     </header>
   );
 }

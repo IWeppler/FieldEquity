@@ -77,10 +77,10 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
     {
       nombre: "Casa con la que se convierte",
       valor: sistema.fuenteConversion,
-      origen: "Configuración › Tipo de cambio",
+      origen: "Ajustes › Dólar",
       estado: "cargado",
       afecta: "Toda cifra en dólares que no tenga cotización propia guardada",
-      donde: "/configuracion",
+      donde: "/ajustes",
     },
     {
       nombre: "Cotización vigente",
@@ -94,7 +94,7 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
           : "cargado"
         : "falta",
       afecta: "La conversión de todo el período corriente",
-      donde: "/configuracion",
+      donde: "/ajustes",
     },
     {
       // Antes acá había una "renta de referencia de la zona" que había puesto
@@ -102,35 +102,35 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
       // lo único que queda como parámetro es de qué mercado sale el precio.
       nombre: "Fuente del precio de la mercadería",
       valor: sistema.fuentePrecioCommodity,
-      origen: "Configuración › Contrato de alquiler",
+      origen: "Campos › contrato de alquiler",
       estado: "cargado",
       afecta:
         "Cuánta plata da el canon: Rosario y Matba no publican el mismo precio",
-      donde: "/configuracion",
+      donde: "/campos",
     },
     {
       nombre: "Superficie ganadera vigente",
       valor: `${ganaderas.toLocaleString("es-AR")} ha de ${campos
         .reduce((a, c) => a + (c.hectareas ?? 0), 0)
         .toLocaleString("es-AR")} propias`,
-      origen: "Configuración › Uso de los campos",
+      origen: "Campos › uso de los campos",
       // Las fechas de alquiler de Don Pancho están puestas de memoria y
       // el dueño las va a confirmar: mientras tanto son supuesto, no dato.
       estado: usos.length > 0 ? "supuesto" : "falta",
       afecta:
         "El denominador de kg/ha, EV/ha y margen por hectárea. Las fechas de alquiler están a confirmar",
-      donde: "/configuracion",
+      donde: "/campos",
     },
     {
       nombre: "Receptividad por campo",
       valor: receptividad.evHa
         ? `${receptividad.evHa.toFixed(2)} EV/ha sobre ${receptividad.cubre} ha`
         : "sin cargar",
-      origen: receptividad.evHa ? "Configuración › Receptividad" : "—",
+      origen: receptividad.evHa ? "Campos › receptividad" : "—",
       estado: receptividad.evHa ? "cargado" : "falta",
       afecta:
-        "Si la carga animal se lee como porcentaje de uso, que con 1,6 EV/ha es el riesgo principal del rodeo",
-      donde: "/configuracion",
+        "Si la carga animal se lee como porcentaje de uso, que con 1,6 EV/ha es el riesgo principal del ganado",
+      donde: "/campos",
     },
     {
       nombre: "Peso promedio y equivalente vaca por categoría",
@@ -138,7 +138,7 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
       origen: "Valores de referencia precargados",
       estado: "supuesto",
       afecta: "Kilos de inventario, producción por hectárea y carga animal",
-      donde: "/configuracion",
+      donde: "/ajustes",
     },
     {
       nombre: "Tasación de la tierra",
@@ -146,10 +146,10 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
         sinTasacion.length > 0
           ? `Falta en ${sinTasacion.length} campo${sinTasacion.length === 1 ? "" : "s"}`
           : `Al ${tasacionMasVieja ?? "sin fecha"}`,
-      origen: "Configuración › Campos",
+      origen: "Campos › tasaciones",
       estado: sinTasacion.length > 0 ? "falta" : "cargado",
       afecta: "El capital contra el que se mide todo retorno",
-      donde: "/configuracion",
+      donde: "/campos",
     },
     {
       nombre: "Capital de apertura del ejercicio corriente",
@@ -157,14 +157,14 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
         corriente?.valorCampoInicial && corriente?.haciendaInicial
           ? `USD ${(corriente.valorCampoInicial + corriente.haciendaInicial).toLocaleString("es-AR")}`
           : "incompleto",
-      origen: "Configuración › Capital de apertura",
+      origen: "Ejercicios › capital de apertura",
       estado:
         corriente?.valorCampoInicial && corriente?.haciendaInicial
           ? "cargado"
           : "falta",
       afecta:
         "El retorno del ejercicio y la separación entre tierra y ganadería",
-      donde: "/configuracion",
+      donde: "/ejercicios",
     },
     {
       nombre: "Conteo de existencias",
@@ -172,10 +172,10 @@ export async function traerSupuestos(): Promise<Supuesto[]> {
         conteos.length > 0
           ? `Último: ${conteos[0].fecha} · ${conteos[0].cabezas} cabezas`
           : "sin cargar",
-      origen: "Hacienda › Existencias",
+      origen: "Hacienda › Stock",
       estado: conteos.length > 0 ? "cargado" : "falta",
       afecta: "El stock, la producción y la reconciliación",
-      donde: "/hacienda/existencias",
+      donde: "/hacienda/stock",
     },
     {
       nombre: "Plazo de pago de las ventas",

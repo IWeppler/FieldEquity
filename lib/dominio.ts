@@ -70,4 +70,9 @@ export type PuntoTrimestral = {
    * las cabezas al lado no hay forma de saber cuál de las dos fue.
    */
   cabezas?: number;
+  /**
+   * Kilos en pie del conteo: cabezas por peso (el pesado, o el de referencia
+   * de la categoría). Es la medida que no mezcla un ternero con una vaca.
+   */
+  kilos?: number;
 };

@@ -35,6 +35,13 @@ export type Campo = {
    * En mobile siguen apilados: ahi el ancho no alcanza para dos.
    */
   medio?: boolean;
+  /**
+   * Solo en texto: valores que ya existen, para elegir sin reescribirlos.
+   * "Frigorífico Rioplatense" y "Frig. Rioplatense" eran dos clientes
+   * distintos; sugiriendo el nombre ya cargado, se escribe igual. Sigue
+   * aceptando uno nuevo.
+   */
+  sugerencias?: readonly string[];
 };
 
 export type FormularioCargaProps = {
@@ -42,8 +49,14 @@ export type FormularioCargaProps = {
   titulo: string;
   descripcion?: string;
   campos: Campo[];
-  /** Se llama con los valores ya validados. */
-  onGuardar: (valores: Record<string, string>) => void;
+  /**
+   * Se llama con los valores ya validados. Si devuelve un error, el diálogo
+   * queda abierto con el mensaje y los datos cargados: perder lo escrito
+   * porque la base dijo que no es la peor forma de enterarse.
+   */
+  onGuardar: (
+    valores: Record<string, string>,
+  ) => void | Promise<void | { error: string } | { ok: true }>;
   /** Clases del botón que abre el diálogo. */
   className?: string;
 };
@@ -63,6 +76,8 @@ export function FormularioCarga({
     vacios(campos),
   );
   const [errores, setErrores] = useState<Record<string, string>>({});
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   function validar(): Record<string, string> {
     const nuevos: Record<string, string> = {};
@@ -80,12 +95,19 @@ export function FormularioCarga({
     return nuevos;
   }
 
-  function guardar() {
+  async function guardar() {
     const nuevos = validar();
     setErrores(nuevos);
+    setErrorGeneral(null);
     if (Object.keys(nuevos).length > 0) return;
 
-    onGuardar(valores);
+    setGuardando(true);
+    const r = await onGuardar(valores);
+    setGuardando(false);
+    if (r && "error" in r) {
+      setErrorGeneral(r.error);
+      return;
+    }
     setValores(vacios(campos));
     setErrores({});
     setAbierto(false);
@@ -98,6 +120,7 @@ export function FormularioCarga({
     if (!open) {
       setValores(vacios(campos));
       setErrores({});
+      setErrorGeneral(null);
     }
   }
 
@@ -153,8 +176,11 @@ export function FormularioCarga({
                       className="h-14 w-full md:h-11"
                     />
                   ) : (
+                    <>
                     <Input
                       id={id}
+                      list={c.sugerencias?.length ? `${id}-sugerencias` : undefined}
+                      autoComplete={c.sugerencias?.length ? "off" : undefined}
                       type={c.tipo === "numero" ? "number" : "text"}
                       inputMode={c.tipo === "numero" ? "decimal" : undefined}
                       step={c.paso}
@@ -164,6 +190,14 @@ export function FormularioCarga({
                         setValores((vs) => ({ ...vs, [c.key]: e.target.value }))
                       }
                     />
+                    {c.sugerencias?.length ? (
+                      <datalist id={`${id}-sugerencias`}>
+                        {c.sugerencias.map((s) => (
+                          <option key={s} value={s} />
+                        ))}
+                      </datalist>
+                    ) : null}
+                    </>
                   )}
                 </Field>
               </div>
@@ -171,12 +205,16 @@ export function FormularioCarga({
           })}
         </div>
 
+        {errorGeneral && (
+          <p className="text-body-sm text-danger-foreground">{errorGeneral}</p>
+        )}
+
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" size="field" onClick={() => cerrar(false)}>
             Cancelar
           </Button>
-          <Button size="field" onClick={guardar}>
-            Guardar
+          <Button size="field" onClick={guardar} disabled={guardando}>
+            {guardando ? "Guardando…" : "Guardar"}
           </Button>
         </div>
       </DialogContent>

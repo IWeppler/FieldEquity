@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { formatDelta } from "@/lib/format";
+import { ConAyuda } from "@/components/primitives/info-tip";
 
 /**
  * Franja continua de stats.
@@ -27,7 +28,7 @@ export function StatStrip({
       className={cn(
         // Sin borde externo, sin radio, sin sombra: es una franja continua.
         // Los hairlines entre celdas son lo único que la divide.
-        "bg-background divide-border divide-y",
+        "border-border bg-card divide-border overflow-hidden rounded-lg border divide-y shadow-elev-1",
         className,
       )}
     >
@@ -79,6 +80,8 @@ export function StatRow({
 
 type StatProps = {
   label: string;
+  /** Qué es el número y de dónde sale. Se abre con el "?" al lado del rótulo. */
+  ayuda?: ReactNode;
   /** El número ya formateado. */
   value: ReactNode;
   /** Variación relativa: 0.042 = +4,2%. */
@@ -114,12 +117,13 @@ export function Stat({
   unit,
   tone = "default",
   pie,
+  ayuda,
   className,
 }: StatProps) {
   return (
     <div
       className={cn(
-        "px-4 py-3 lg:px-5 lg:py-4",
+        "bg-background px-4 py-3 lg:px-5 lg:py-4",
         tone === "debt" && "bg-debt",
         className,
       )}
@@ -130,7 +134,7 @@ export function Stat({
           tone === "debt" ? "text-debt-foreground" : "text-text-muted",
         )}
       >
-        {label}
+        <ConAyuda ayuda={ayuda}>{label}</ConAyuda>
       </p>
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span
@@ -209,7 +213,7 @@ export function StatHero({
       </div>
       <span
         data-numeric
-        className="text-metric-xl text-background font-semibold"
+        className="text-metric-xl text-on-dark font-semibold"
       >
         {value}
       </span>

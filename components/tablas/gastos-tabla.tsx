@@ -10,17 +10,22 @@ import { StatStrip, StatRow, Stat } from "@/components/primitives/stat-strip";
 import { opcionesDe } from "@/lib/tabla";
 import { cn } from "@/lib/utils";
 import { useMoneda } from "@/components/moneda/moneda-provider";
+import { guardarGasto } from "@/app/(app)/operaciones/acciones";
+import { GRUPOS_GASTO } from "@/lib/grupos-gasto";
 import { formatDate, formatMoneda, formatPercent } from "@/lib/format";
 
 export type Gasto = {
   fecha: string;
+  /** Grupo corto: "Viáticos", "Sanidad". */
   categoria: string;
+  /** Rubro de la base, como detalle. */
+  rubro?: string;
   /**
    * "operativo" cuesta producir carne; "retiro" es plata que sale del campo
    * para la familia. Los retiros NO entran en el resultado de la operación.
    */
   naturaleza: string;
-  /** "Fijo" corre igual haya o no hacienda; "Variable" sigue al rodeo. */
+  /** "Fijo" corre igual haya o no hacienda; "Variable" sigue al ganado. */
   tipo: string;
   descripcion: string;
   monto: number;
@@ -48,9 +53,19 @@ const columns: Column<Gasto>[] = [
   },
   {
     key: "categoria",
-    header: "Categoría",
+    header: "Grupo",
     sortable: true,
-    cell: (g) => g.categoria,
+    ayuda:
+      "Grupo corto del gasto. Si el rubro original es más específico (provista, hotelería, legales), aparece abajo.",
+    cell: (g) =>
+      g.rubro && g.rubro !== g.categoria && g.rubro !== "—" ? (
+        <span className="flex flex-col">
+          <span>{g.categoria}</span>
+          <span className="text-caption text-text-muted">{g.rubro}</span>
+        </span>
+      ) : (
+        g.categoria
+      ),
   },
   {
     key: "naturaleza",
@@ -108,7 +123,7 @@ const hoy = () => new Date().toISOString().slice(0, 10);
  *
  * Operativo contra retiro es la primera: cuánto cuesta producir y cuánto se
  * sacó. Fijo contra variable es la segunda, y solo tiene sentido sobre el
- * gasto operativo —- un retiro no "sigue al rodeo".
+ * gasto operativo —- un retiro no "sigue al ganado".
  */
 function aperturas(gastos: readonly Gasto[]) {
   const operativos = gastos.filter((g) => !esRetiro(g));
@@ -178,7 +193,7 @@ export function GastosTabla({ inicial }: { inicial: readonly Gasto[] }) {
       filtros={(filas) => [
         {
           key: "categoria",
-          label: "Categoría",
+          label: "Grupo",
           opciones: opcionesDe(filas, (g) => g.categoria),
         },
         { key: "tipo", label: "Tipo", opciones: TIPOS },
@@ -220,10 +235,10 @@ export function GastosTabla({ inicial }: { inicial: readonly Gasto[] }) {
               <Stat
                 label="Fijo / variable"
                 value={`${parteDe(fijo)} / ${parteDe(variable)}`}
-                unit={`${dinero(fijo)} corre igual · ${dinero(variable)} sigue al rodeo`}
+                unit={`${dinero(fijo)} corre igual · ${dinero(variable)} sigue al ganado`}
               />
               <Stat
-                label="Mayor rubro"
+                label="Mayor grupo"
                 value={dinero(monto)}
                 unit={`${rubro} · ${formatPercent(parte, 0)} del egreso del negocio`}
               />
@@ -233,60 +248,48 @@ export function GastosTabla({ inicial }: { inicial: readonly Gasto[] }) {
       }}
       carga={{
         titulo: "Cargar un egreso",
-        campos: (filas) => [
+        campos: () => [
+          { key: "fecha", label: "Fecha", tipo: "fecha", inicial: hoy(), medio: true },
           {
-            key: "fecha",
-            label: "Fecha",
-            tipo: "fecha",
-            inicial: hoy(),
-            medio: true,
-          },
-          {
-            // Los rubros salen de lo ya cargado, no de las categorías de
-            // hacienda: un gasto es Sanidad o Personal, no Novillo.
-            key: "categoria",
-            label: "Rubro",
+            key: "grupo",
+            label: "Grupo",
             tipo: "opcion",
-            opciones: opcionesDe(filas, (g) => g.categoria),
+            opciones: GRUPOS_GASTO.map((g) => ({ value: g.grupo, label: g.grupo })),
             medio: true,
+            hint: "Provista y hotelería van en Viáticos; legales y lo que no entre, en Otros.",
           },
           {
-            key: "tipo",
-            label: "Tipo",
-            tipo: "opcion",
-            opciones: TIPOS,
-            hint: "Fijo corre aunque no se venda una cabeza; variable sigue al rodeo.",
-          },
-          {
-            key: "naturaleza",
+            key: "concepto",
             label: "Concepto",
-            tipo: "opcion",
-            opciones: NATURALEZAS,
-            inicial: "operativo",
-            hint: "Un retiro no es gasto del negocio: no baja la rentabilidad de la operación.",
-          },
-          {
-            key: "descripcion",
-            label: "Descripción",
             tipo: "texto",
-            medio: true,
+            opcional: true,
+            hint: "Qué fue: “vacuna aftosa”, “honorarios escribano”. En Otros es obligatorio.",
           },
           {
             key: "monto",
-            label: "Monto",
+            label: `Monto (${moneda === "ARS" ? "$" : "USD"})`,
             tipo: "numero",
             paso: "0.01",
-            medio: true,
           },
         ],
+        // Solo para la firma de TablaConCarga: con `persistir` la fila llega
+        // de la base al refrescar, con su tipo y naturaleza del rubro.
         aFila: (v) => ({
           fecha: v.fecha,
-          categoria: v.categoria,
-          naturaleza: v.naturaleza,
-          tipo: v.tipo,
-          descripcion: v.descripcion,
+          categoria: v.grupo,
+          naturaleza: v.grupo === "Retiros de la familia" ? "retiro" : "operativo",
+          tipo: "Variable",
+          descripcion: v.concepto,
           monto: aCanonico(Number(v.monto)),
         }),
+        persistir: (v) =>
+          guardarGasto({
+            fecha: v.fecha,
+            grupo: v.grupo,
+            concepto: v.concepto,
+            monto: Number(v.monto),
+            moneda,
+          }),
       }}
     />
   );

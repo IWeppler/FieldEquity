@@ -18,7 +18,7 @@ import { parametroDe, type ParametroCategoria } from "./parametros-categoria";
 type FilaStock = { categoria: string; cabezas: number; pesoPromedio?: number };
 
 /**
- * Kilos vivos del rodeo.
+ * Kilos vivos del ganado.
  *
  * Usa la pesada real de la categoría cuando está cargada y cae al parámetro de
  * configuración cuando no: una estimación explícita es mejor que una columna
@@ -36,7 +36,7 @@ export function kilosDeStock(
 }
 
 /**
- * Equivalentes vaca del rodeo: cuánto consume, no cuánto pesa.
+ * Equivalentes vaca del ganado: cuánto consume, no cuánto pesa.
  *
  * Dos campos con las mismas cabezas pueden tener cargas muy distintas si uno
  * tiene vacas con cría y el otro terneros.
@@ -169,7 +169,7 @@ export type CadenaReproductiva = {
 /**
  * Preñez → parición → destete → kilos por vaca entorada.
  *
- * El último número es el resultado real de un rodeo de cría; todo lo anterior
+ * El último número es el resultado real de un ganado de cría; todo lo anterior
  * es camino. Y lo que ningún Excel muestra es la CAÍDA entre el tacto y el
  * destete: preñez y destete viven en planillas distintas, así que la fuga —-
  * terneros que se preñaron y no se destetaron —- no la ve nadie. Acá se mide en

@@ -41,7 +41,7 @@ export type CalculoCierre = {
   gastoOperativo: number;
   retiros: number;
   kilosVendidos: number;
-  /** Valuación del rodeo al cerrar, según el último conteo del ejercicio. */
+  /** Valuación del ganado al cerrar, según el último conteo del ejercicio. */
   haciendaFinal: number | null;
   haciendaInicial: number | null;
   variacionHacienda: number | null;

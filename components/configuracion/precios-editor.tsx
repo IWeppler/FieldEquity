@@ -168,7 +168,7 @@ export function PreciosEditor({
 
       {/* Guardar agrega una fila con la fecha de hoy en vez de pisar la
           anterior: el precio de referencia es una serie, y borrar el de marzo
-          para escribir el de agosto hace imposible explicar por qué el rodeo
+          para escribir el de agosto hace imposible explicar por qué el ganado
           valía otra cosa hace cinco meses. */}
       <BotonGuardar
         ayuda="Se guarda con la fecha de hoy, sin pisar los anteriores."

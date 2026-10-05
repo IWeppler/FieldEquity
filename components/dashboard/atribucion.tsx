@@ -71,7 +71,7 @@ function Columna({
               className={cn(
                 "flex min-h-[46px] flex-col justify-center overflow-hidden rounded-xs px-2.5 py-1.5",
                 f.color,
-                f.oscuro ? "text-white" : "text-text-primary",
+                f.oscuro ? "text-background" : "text-text-primary",
               )}
               // El tramo crece en proporción a su parte, con un piso para que
               // un 2% siga siendo legible en vez de una raya sin texto.
@@ -115,18 +115,16 @@ export function Atribucion({
 }) {
   const { moneda, aMostrar } = useMoneda();
 
-  // Sin símbolo: el panel ya está encabezado por la moneda y repetirlo en cada
-  // tramo es ruido.
+  // Con símbolo: los tramos se leen sueltos —- de a uno, salteados —- y una
+  // cifra pelada no dice si lo que está mirando es plata. El prefijo lo pone la
+  // capa de formato, así que es el mismo que en el resto de la app.
   const cifra = (valorUSD: number) =>
-    formatMoneda(aMostrar(valorUSD), moneda, { decimals: 0 }).replace(
-      /^(USD |[$] )/,
-      "",
-    );
+    formatMoneda(aMostrar(valorUSD), moneda, { decimals: 0 });
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-3 p-4">
-        <Columna titulo="De dónde salió" filas={origen} cifra={cifra} />
+        <Columna titulo="Ingresos" filas={origen} cifra={cifra} />
         <Columna titulo="Adónde fue" filas={destino} cifra={cifra} />
       </div>
 

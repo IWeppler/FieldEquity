@@ -9,7 +9,7 @@
 --      una arqueología de "cuáles de estas 340 filas subí ayer".
 --
 --   2. El gasto se abre en fijo y variable. El fijo corre aunque no se venda
---      una sola cabeza; el variable sigue al rodeo. Sin esa apertura, el total
+--      una sola cabeza; el variable sigue al ganado. Sin esa apertura, el total
 --      de gastos no dice cuánto aguanta un año malo.
 --
 -- Lo que NO se guarda acá: la vista previa. Mientras el Administrador revisa el
@@ -160,7 +160,7 @@ alter table public.categorias_gasto
     check (tipo in ('fijo', 'variable'));
 
 comment on column public.categorias_gasto.tipo is
-  'Fijo: corre aunque no se venda una cabeza (personal, mantenimiento). Variable: sigue al rodeo (sanidad, alimentación, combustible).';
+  'Fijo: corre aunque no se venda una cabeza (personal, mantenimiento). Variable: sigue al ganado (sanidad, alimentación, combustible).';
 
 alter table public.gastos
   add column tipo text check (tipo in ('fijo', 'variable'));

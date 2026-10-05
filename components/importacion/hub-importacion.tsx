@@ -59,7 +59,7 @@ export function HubImportacion({
   lotes,
   puedeImportar,
 }: {
-  /** Con qué mes abre el ejercicio. Sale de Configuración. */
+  /** Con qué mes abre el ejercicio. Sale de Ejercicios. */
   mesDeInicio?: number;
   catalogos: Catalogos;
   ejercicios: EjercicioConNota[];

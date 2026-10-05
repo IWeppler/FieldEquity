@@ -40,10 +40,13 @@ export function ConteoEditor({
   categorias,
   potreros,
   fechaSugerida,
+  onGuardado,
 }: {
   categorias: { id: string; nombre: string; pesoPromedioKg: number | null }[];
   potreros: { id: string; nombre: string }[];
   fechaSugerida: string;
+  /** Se llama cuando el conteo quedó guardado: el modal lo usa para cerrarse. */
+  onGuardado?: () => void;
 }) {
   const [fecha, setFecha] = useState(fechaSugerida);
   const [tipo, setTipo] = useState("conteo");
@@ -180,8 +183,8 @@ export function ConteoEditor({
           etiqueta="Guardar el conteo"
           deshabilitado={cargadas.length === 0}
           ayuda="Reemplaza lo que hubiera cargado con esta misma fecha."
-          onGuardar={() =>
-            guardarConteo(
+          onGuardar={async () => {
+            const r = await guardarConteo(
               fecha,
               tipo as "apertura" | "conteo" | "cierre",
               cargadas.map((c) => ({
@@ -190,8 +193,10 @@ export function ConteoEditor({
                 cabezas: Number(c.fila.cabezas),
                 pesoPromedio: c.fila.peso ? Number(c.fila.peso) : null,
               })),
-            )
-          }
+            );
+            if ("ok" in r) onGuardado?.();
+            return r;
+          }}
         />
         <Button
           variant="ghost"

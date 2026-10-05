@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { DataTableSortHeader } from "@/components/primitives/data-table-sort";
 import type { Orden } from "@/lib/tabla";
 import { cn } from "@/lib/utils";
+import { ConAyuda, InfoTip } from "@/components/primitives/info-tip";
 
 export type Column<T> = {
   key: string;
@@ -22,6 +24,8 @@ export type Column<T> = {
    * `key` en `ordenables` de `filtrarYPaginar`, si no el click no ordena nada.
    */
   sortable?: boolean;
+  /** Qué significa la columna. Se abre con el "?" en la cabecera. */
+  ayuda?: ReactNode;
 };
 
 export type DataTableProps<T> = {
@@ -44,6 +48,13 @@ export type DataTableProps<T> = {
    */
   ordenParam?: string;
   dirParam?: string;
+  /**
+   * La fila entera lleva a esta URL. El link vive en la celda principal y se
+   * estira sobre la fila, así la fila sigue siendo una fila de tabla (se
+   * selecciona texto, se lee con lector de pantalla) y el click funciona en
+   * cualquier parte.
+   */
+  rowHref?: (row: T) => string | null;
   className?: string;
 };
 
@@ -64,8 +75,22 @@ export function DataTable<T>({
   orden = null,
   ordenParam = "orden",
   dirParam = "dir",
+  rowHref,
   className,
 }: DataTableProps<T>) {
+  /** La celda principal, envuelta en el link que cubre la fila si hay destino. */
+  const principal = (row: T, contenido: ReactNode) => {
+    const href = rowHref?.(row);
+    if (!href) return contenido;
+    return (
+      <Link
+        href={href}
+        className="hover:text-accent-text after:absolute after:inset-0 focus-visible:underline focus-visible:outline-none"
+      >
+        {contenido}
+      </Link>
+    );
+  };
   const primary = columns.find((c) => c.primary) ?? columns[0];
   const rest = columns.filter((c) => c !== primary);
 
@@ -75,7 +100,7 @@ export function DataTable<T>({
         // Borde externo + radio + overflow hidden: la tabla es un objeto
         // cerrado. Sin esto las filas se derraman en la página y no se ve
         // dónde empieza y dónde termina la grilla de datos.
-        "border-border bg-background w-full overflow-hidden rounded-lg border",
+        "border-border bg-card w-full overflow-hidden rounded-lg border shadow-elev-1",
         className,
       )}
     >
@@ -103,21 +128,24 @@ export function DataTable<T>({
                               : "none"
                       }
                       className={cn(
-                        "text-label border-border text-text-muted border-b px-4 py-3 uppercase",
+                        "text-caption bg-surface/70 border-border-subtle text-text-secondary border-b px-4 py-3 font-medium",
                         c.numeric ? "text-right" : "text-left",
                       )}
                     >
                       {c.sortable ? (
-                        <DataTableSortHeader
-                          columna={c.key}
-                          label={c.header}
-                          dir={activa}
-                          numeric={c.numeric}
-                          ordenParam={ordenParam}
-                          dirParam={dirParam}
-                        />
+                        <span className="inline-flex items-center gap-1">
+                          <DataTableSortHeader
+                            columna={c.key}
+                            label={c.header}
+                            dir={activa}
+                            numeric={c.numeric}
+                            ordenParam={ordenParam}
+                            dirParam={dirParam}
+                          />
+                          {c.ayuda && <InfoTip>{c.ayuda}</InfoTip>}
+                        </span>
                       ) : (
-                        c.header
+                        <ConAyuda ayuda={c.ayuda}>{c.header}</ConAyuda>
                       )}
                     </th>
                   );
@@ -128,18 +156,21 @@ export function DataTable<T>({
               {rows.map((row, i) => (
                 <tr
                   key={rowKey(row, i)}
-                  className="group/row hover:bg-surface/60"
+                  className={cn(
+                    "group/row hover:bg-surface-hover transition-colors duration-100",
+                    rowHref?.(row) && "relative cursor-pointer",
+                  )}
                 >
                   {columns.map((c) => (
                     <td
                       key={c.key}
                       className={cn(
-                        "text-body-sm border-border text-text-primary border-b px-4 py-3.5",
+                        "text-body-sm border-border-subtle text-text-primary border-b px-4 py-3.5",
                         "group-last/row:border-b-0",
                         c.numeric ? "text-right" : "text-left",
                       )}
                     >
-                      {c.cell(row)}
+                      {c === primary ? principal(row, c.cell(row)) : c.cell(row)}
                     </td>
                   ))}
                 </tr>
@@ -150,9 +181,12 @@ export function DataTable<T>({
           {/* ------------------------------------------------- mobile: bloques */}
           <ul className="divide-border divide-y md:hidden">
             {rows.map((row, i) => (
-              <li key={rowKey(row, i)} className="px-4 py-4">
+              <li
+                key={rowKey(row, i)}
+                className={cn("px-4 py-4", rowHref?.(row) && "relative")}
+              >
                 <p className="text-h3 text-text-primary mb-3">
-                  {primary.cell(row)}
+                  {principal(row, primary.cell(row))}
                 </p>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
                   {rest.map((c) =>

@@ -98,7 +98,7 @@ export type Liquidez = {
  * trabajo: venderlas es vender los terneros del año que viene.
  *
  * La hacienda se valúa por categoría al precio realizado y después se ajusta
- * para que el total cierre con la valuación del rodeo: el precio realizado es
+ * para que el total cierre con la valuación del ganado: el precio realizado es
  * de lo vendido, no de lo que quedó en el campo.
  */
 export function liquidezDelPatrimonio({
@@ -176,7 +176,7 @@ const VARIACIONES = [-0.2, -0.1, 0, 0.1, 0.2];
 /**
  * Qué pasa con el patrimonio si se mueve el precio de la hacienda.
  *
- * La valuación del rodeo es una posición marcada a mercado: la foto estática
+ * La valuación del ganado es una posición marcada a mercado: la foto estática
  * esconde cuánto de la ganancia del ejercicio fue producción y cuánto fue el
  * precio moviéndose a favor. La tabla de escenarios lo pone a la vista sin
  * pronosticar nada —- son cinco supuestos explícitos, no una predicción.
@@ -197,7 +197,7 @@ export function sensibilidadAlPrecio({
   return VARIACIONES.map((variacion) => {
     const hacienda = valorHacienda * (1 + variacion);
     const patrimonio = valorCampo + hacienda;
-    // Mover el precio del rodeo mueve la valuación de cierre, y con ella el
+    // Mover el precio del ganado mueve la valuación de cierre, y con ella el
     // resultado: la hacienda que quedó en el campo vale otra cosa.
     const resultadoEscenario = resultado + (hacienda - valorHacienda);
 

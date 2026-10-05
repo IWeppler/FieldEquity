@@ -7,8 +7,11 @@ import { useEffect, useState } from "react";
 
 import { cerrarSesion } from "@/app/login/acciones";
 import { SwitchMoneda } from "@/components/moneda/switch-moneda";
-import { AREAS, areaForPath, isActive } from "./nav-config";
+import { AREAS, SECCIONES, areaForPath, isActive, subActivaDe } from "./nav-config";
 import type { UsuarioSidebar } from "./sidebar-nav";
+import type { Notificacion } from "@/lib/datos/notificaciones";
+import { Campana } from "./campana";
+import { SelectorEjercicio } from "./selector-ejercicio";
 import { EXPLOTACION } from "@/lib/dominio";
 import { cn } from "@/lib/utils";
 
@@ -32,14 +35,18 @@ import { cn } from "@/lib/utils";
  * Nada baja de 13px. La restricción del celular es el ancho, no la capacidad
  * de quien lee.
  */
-export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
+export function MobileTopbar({
+  usuario,
+  notificaciones,
+  ejercicio,
+}: {
+  usuario: UsuarioSidebar;
+  notificaciones: Notificacion[];
+  ejercicio: Parameters<typeof SelectorEjercicio>[0];
+}) {
   const pathname = usePathname();
   const area = areaForPath(pathname);
   const [abierto, setAbierto] = useState(false);
-
-  // Navegar cierra el menú: el Link no desmonta el componente, así que sin
-  // esto el menú tapa la pantalla a la que se acaba de entrar.
-  useEffect(() => setAbierto(false), [pathname]);
 
   // Con el menú abierto no scrollea lo de atrás. Sin esto, el dedo mueve el
   // contenido de abajo y al cerrar quedás en otro lugar del que dejaste.
@@ -76,13 +83,15 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <SelectorEjercicio {...ejercicio} />
             <SwitchMoneda />
+            <Campana notificaciones={notificaciones} />
             <button
               type="button"
               onClick={() => setAbierto(true)}
               aria-label="Abrir el menú"
               aria-expanded={abierto}
-              className="text-text-secondary hover:bg-background hover:text-text-primary focus-visible:outline-accent-text flex size-10 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-text-secondary hover:bg-background hover:text-text-primary focus-visible:outline-accent-text flex size-10 items-center justify-center rounded-md press focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <RiMenuLine size={22} aria-hidden />
             </button>
@@ -95,7 +104,8 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
           role="dialog"
           aria-modal="true"
           aria-label="Menú"
-          className="bg-background fixed inset-0 z-50 flex h-[100dvh] flex-col lg:hidden"
+          data-slot="mobile-menu"
+          className="bg-background animate-in fade-in-0 slide-in-from-top-2 ease-out fixed inset-0 z-50 flex h-[100dvh] flex-col duration-200 lg:hidden"
         >
           <div className="border-border flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0">
@@ -110,7 +120,7 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
               type="button"
               onClick={() => setAbierto(false)}
               aria-label="Cerrar el menú"
-              className="text-text-secondary hover:bg-surface hover:text-text-primary focus-visible:outline-accent-text flex size-10 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-text-secondary hover:bg-surface hover:text-text-primary focus-visible:outline-accent-text flex size-10 items-center justify-center rounded-md press focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <RiCloseLine size={22} aria-hidden />
             </button>
@@ -122,16 +132,28 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
             aria-label="Principal"
             className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
           >
-            {AREAS.map((a) => {
+            {AREAS.map((a, i) => {
               const active = isActive(pathname, a.href);
               const Icon = a.icon;
+              const nuevaSeccion = i === 0 || AREAS[i - 1].seccion !== a.seccion;
               return (
                 <div key={a.href}>
+                  {nuevaSeccion && (
+                    <p
+                      className={cn(
+                        "text-label text-text-muted px-3 pb-1 uppercase",
+                        i > 0 && "pt-4",
+                      )}
+                    >
+                      {SECCIONES.find((x) => x.id === a.seccion)?.label}
+                    </p>
+                  )}
                   <Link
                     href={a.href}
+                    onClick={() => setAbierto(false)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-start gap-3 rounded-md px-3 py-3 transition-colors",
+                      "flex items-center gap-3 rounded-md px-3 py-3 transition-colors",
                       active
                         ? "bg-surface text-text-primary"
                         : "text-text-secondary",
@@ -140,17 +162,12 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
                     <Icon
                       size={20}
                       className={cn(
-                        "mt-0.5 shrink-0",
+                        "shrink-0",
                         active ? "text-accent-text" : "text-text-muted",
                       )}
                       aria-hidden
                     />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="text-body font-medium">{a.label}</span>
-                      <span className="text-caption text-text-muted">
-                        {a.question}
-                      </span>
-                    </span>
+                    <span className="text-body font-medium">{a.label}</span>
                   </Link>
 
                   {/* Las subsecciones se despliegan solo en el área donde
@@ -159,11 +176,12 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
                   {active && a.sub && (
                     <ul className="border-border mt-1 mb-1 ml-[26px] flex flex-col border-l pl-3">
                       {a.sub.map((item) => {
-                        const subActive = isActive(pathname, item.href);
+                        const subActive = subActivaDe(pathname, a.sub ?? []) === item.href;
                         return (
                           <li key={item.href}>
                             <Link
                               href={item.href}
+                              onClick={() => setAbierto(false)}
                               aria-current={subActive ? "page" : undefined}
                               className={cn(
                                 "text-body-sm block rounded-sm px-2 py-2.5 transition-colors",
@@ -185,21 +203,16 @@ export function MobileTopbar({ usuario }: { usuario: UsuarioSidebar }) {
           </nav>
 
           <div className="border-border flex shrink-0 items-center justify-between gap-3 border-t px-4 py-4">
-            <div className="min-w-0">
-              <p className="text-body-sm text-text-primary truncate font-medium">
-                {usuario.nombre}
-              </p>
-              <p className="text-caption text-text-muted truncate">
-                {usuario.rol}
-              </p>
-            </div>
+            <p className="text-body-sm text-text-primary min-w-0 truncate font-medium">
+              {usuario.nombre}
+            </p>
 
             {/* Server Action: la sesión de Supabase vive en cookies httpOnly,
                 así que cerrarla es del lado del servidor. */}
             <button
               type="button"
               onClick={() => cerrarSesion()}
-              className="text-text-secondary hover:bg-surface hover:text-text-primary text-body-sm flex h-10 shrink-0 items-center gap-2 rounded-md px-3 transition-colors"
+              className="text-text-secondary hover:bg-surface hover:text-text-primary text-body-sm flex h-10 shrink-0 items-center gap-2 rounded-md px-3 press"
             >
               <RiLogoutBoxRLine size={18} aria-hidden />
               Cerrar sesión

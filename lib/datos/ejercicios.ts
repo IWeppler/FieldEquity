@@ -18,7 +18,7 @@ export type Ejercicio = {
   nota: string | null;
   /** Tasación de la tierra al abrir. Null mientras nadie la cargue. */
   valorCampoInicial: number | null;
-  /** Valuación del rodeo al abrir. */
+  /** Valuación del ganado al abrir. */
   haciendaInicial: number | null;
 };
 

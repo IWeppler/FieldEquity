@@ -1,4 +1,4 @@
-import { RiArrowRightLine } from "@remixicon/react";
+import { RiArrowRightLine, RiErrorWarningLine } from "@remixicon/react";
 import Link from "next/link";
 
 import { StatRow, Stat } from "@/components/primitives/stat-strip";
@@ -6,30 +6,44 @@ import { DataTable, type Column } from "@/components/primitives/data-table";
 import { EmptyState } from "@/components/primitives/empty-state";
 import { MoneyValue } from "@/components/primitives/money-value";
 import { HaciendaChart } from "@/components/charts/hacienda-chart";
-import { EstadoEjercicio } from "@/components/dashboard/estado-ejercicio";
 import {
   CintaRetorno,
   CeldaRetorno,
 } from "@/components/dashboard/cinta-retorno";
-import { Panel, PiePanel } from "@/components/dashboard/panel";
+import {
+  Panel,
+  PanelVacio,
+  PiePanel,
+  Seccion,
+} from "@/components/dashboard/panel";
 import {
   FilaProporcion,
   BarraApilada,
 } from "@/components/dashboard/fila-proporcion";
 import { Atribucion } from "@/components/dashboard/atribucion";
 import { ProducirOAlquilar } from "@/components/dashboard/producir-o-alquilar";
-import { PeriodoSinCanon } from "@/components/dashboard/periodo-sin-canon";
-import {
-  DescomposicionDelRetorno,
-  PanelLiquidez,
-  PerfilDeRiesgo,
-  Sensibilidad,
-} from "@/components/dashboard/posicion";
+import { PerfilDeRiesgo, Sensibilidad } from "@/components/dashboard/posicion";
 import { NotaEjercicio } from "@/components/dashboard/nota-ejercicio";
+import { EvolucionPatrimonial } from "@/components/dashboard/evolucion-patrimonial";
+import {
+  ComposicionPatrimonio,
+  type ParteDelPatrimonio,
+} from "@/components/dashboard/composicion-patrimonio";
+import {
+  traerEvolucionPatrimonial,
+  traerIngresosPorEjercicio,
+  traerLiquidez,
+} from "@/lib/datos/patrimonio";
+// import { IngresosEjercicio } from "@/components/dashboard/ingresos-ejercicio";
+import { superficieDelPeriodo } from "@/lib/superficie";
+import { traerStockHoy } from "@/lib/datos/hacienda";
+import { traerCobranzas } from "@/lib/datos/operaciones";
+import { parametroDe } from "@/lib/parametros-categoria";
+import { puedeEscribir, sesionActual } from "@/lib/supabase/servidor";
 import { monedaActual } from "@/lib/moneda-servidor";
 import { serieDeRetornos } from "@/lib/datos/cierre";
 import { traerPanel } from "@/lib/datos/panel";
-import { ejercicioActual, rangoDe } from "@/lib/datos/ejercicio-elegido";
+import { ejercicioActual } from "@/lib/datos/ejercicio-elegido";
 import { valorDeLosCampos } from "@/lib/campos";
 import {
   descomposicionDelRetorno,
@@ -43,7 +57,6 @@ import {
   producirOAlquilar,
   produccionDelEjercicio,
 } from "@/lib/agronomia";
-import { diasEntre } from "@/lib/ejercicio";
 import { formatDate, formatHead, formatKg, formatPercent } from "@/lib/format";
 
 /**
@@ -51,7 +64,7 @@ import { formatDate, formatHead, formatKg, formatPercent } from "@/lib/format";
  *
  * Responde una sola pregunta arriba de todo —- cuánto rindió el capital —- en
  * términos comparables contra cualquier otra inversión. El capital incluye la
- * tierra: medir el retorno contra el rodeo solo lo multiplica por cinco.
+ * tierra: medir el retorno contra el ganado solo lo multiplica por cinco.
  *
  * **Todo sale de la base.** Esta pantalla mezclaba lecturas reales con fixtures,
  * y eso era peor que mostrar datos viejos: algunos números respondían a lo
@@ -68,8 +81,14 @@ import { formatDate, formatHead, formatKg, formatPercent } from "@/lib/format";
  */
 export const dynamic = "force-dynamic";
 
-/** Verdes de la escala secuencial, para la composición del rodeo. */
-const TONOS_RODEO = [
+/**
+ * Card suelta de KPI: borde y radio propios, como los paneles. Sin fondo: el de
+ * la página alcanza, y así Retiros conserva su tono de deuda.
+ */
+const CARD_KPI = "border-border rounded-lg border";
+
+/** Verdes de la escala secuencial, para la composición del ganado. */
+const TONOS_GANADO = [
   "var(--chart-scale-05)",
   "var(--chart-scale-04)",
   "var(--chart-scale-03)",
@@ -124,8 +143,9 @@ const columnasVenta: Column<FilaVentaTabla>[] = [
   },
   {
     key: "total",
-    header: "Total",
+    header: "Bruto",
     numeric: true,
+    ayuda: "Antes de comisión, IVA y retenciones.",
     cell: (v) => <MoneyValue value={v.total} className="font-semibold" />,
   },
 ];
@@ -139,10 +159,15 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
   const { ejercicios, elegido } = await ejercicioActual(params.ejercicio);
 
-  const [panel, serie] = await Promise.all([
-    traerPanel(elegido),
-    serieDeRetornos(),
-  ]);
+  const [panel, serie, stockHoy, saldosLiquidez, cobranzas, { rol }] =
+    await Promise.all([
+      traerPanel(elegido),
+      serieDeRetornos(),
+      traerStockHoy(),
+      traerLiquidez(),
+      traerCobranzas(null),
+      sesionActual(),
+    ]);
 
   const {
     cierre,
@@ -161,8 +186,6 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
     destete,
     nacidos,
     kilosVendidos,
-    kilosComprados,
-    inventarioInicial,
     cabezasVendidas,
     campos,
     usos,
@@ -174,15 +197,100 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const totalVentas = cierre?.ventas ?? 0;
   const valorCampo = valorDeLosCampos(campos);
 
-  const produccion = produccionDelEjercicio({
-    parametros,
-    stock,
-    kilosVendidos,
-    kilosComprados,
-    gastoOperativo,
-    inventarioInicial,
-    hectareasGanaderas: superficie.ganadera,
-  });
+  /* ------------------------------------------------ patrimonio de hoy */
+
+  // Todo "hoy", independiente del ejercicio elegido arriba: el patrimonio es
+  // una foto del presente. La hacienda es el stock de hoy (último conteo más
+  // lo que pasó después) a precio de referencia.
+  const haciendaHoy = stockHoy.filas.length
+    ? stockHoy.filas.reduce((a, f) => {
+        const precio =
+          panel.precios.find((p) => p.categoria === f.categoria)?.usdPorKg ?? 0;
+        const peso =
+          f.pesoPromedio || parametroDe(f.categoria, panel.parametros).pesoKg;
+        return a + Math.max(f.hoy, 0) * peso * precio;
+      }, 0)
+    : null;
+  const liquidezUsd = saldosLiquidez.length
+    ? saldosLiquidez.reduce((a, l) => a + l.usd, 0)
+    : null;
+  const cobrosPendientes = cobranzas
+    .filter((c) => c.estado !== "sin_papel" && c.estado !== "cobrada")
+    .reduce((a, c) => a + (c.total - c.cobrado), 0);
+
+  const partesPatrimonio: ParteDelPatrimonio[] = [
+    {
+      clave: "campos",
+      label: "Campos",
+      usd: valorCampo || null,
+      detalle: `${formatHead(campos.reduce((a, c) => a + (c.hectareas ?? 0), 0))} ha a la última tasación`,
+    },
+    {
+      clave: "hacienda",
+      label: "Hacienda",
+      usd: haciendaHoy,
+      detalle:
+        haciendaHoy === null
+          ? "Falta un conteo"
+          : "Stock de hoy a precio de referencia",
+    },
+    // {
+    //   clave: "liquidez",
+    //   label: "Liquidez",
+    //   usd: liquidezUsd,
+    //   detalle:
+    //     liquidezUsd === null
+    //       ? "Caja y bancos: todavía no hay saldos cargados"
+    //       : `${saldosLiquidez.length} ${saldosLiquidez.length === 1 ? "cuenta" : "cuentas"} · último saldo del ${formatDate(saldosLiquidez.map((l) => l.fecha).sort().at(-1)!)}`,
+    // },
+    {
+      clave: "cobros",
+      label: "Cobros pendientes",
+      usd: cobrosPendientes || null,
+      detalle: cobrosPendientes
+        ? "Cuotas de ventas que todavía no entraron"
+        : "Nada pendiente de cobro",
+    },
+  ];
+  const [evolucion, ingresos] = await Promise.all([
+    traerEvolucionPatrimonial({ campos: valorCampo, hacienda: haciendaHoy }),
+    traerIngresosPorEjercicio(ejercicios, (desde, hasta) =>
+      superficieDelPeriodo(usos, desde, hasta, campos),
+    ),
+  ]);
+
+  // Producción entre dos conteos, con las ventas, compras y gastos de ese
+  // lapso: la misma cuenta que Hacienda › Producción.
+  const ventana = panel.produccionVentana;
+  const produccion = produccionDelEjercicio(
+    ventana
+      ? {
+          parametros,
+          stock: ventana.stockFinal,
+          kilosVendidos: ventana.kilosVendidos,
+          kilosComprados: ventana.kilosComprados,
+          gastoOperativo: ventana.gastoOperativo,
+          inventarioInicial: ventana.inventarioInicial,
+          hectareasGanaderas: ventana.hectareas,
+        }
+      : {
+          parametros,
+          stock,
+          kilosVendidos: 0,
+          kilosComprados: 0,
+          gastoOperativo: 0,
+          inventarioInicial: null,
+          hectareasGanaderas: superficie.ganadera,
+        },
+  );
+  const kgHaPorAnio =
+    ventana && produccion.kilosPorHectarea !== null && ventana.dias > 0
+      ? (produccion.kilosPorHectarea * 365) / ventana.dias
+      : null;
+  // El margen de la franja de arriba es del ejercicio: ventas y gasto del
+  // mismo período, no los de la ventana entre conteos.
+  const costoPorKiloVendidoEjercicio =
+    kilosVendidos > 0 ? gastoOperativo / kilosVendidos : null;
 
   const cadena = cadenaReproductiva({
     prenez,
@@ -258,14 +366,14 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const variacionHacienda = cierre?.variacionHacienda ?? 0;
   const origen = [
     {
-      label: "Ventas de hacienda",
+      label: "Ventas",
       monto: totalVentas,
       color: "bg-chart-scale-05",
       oscuro: true,
       detalle: `${formatKg(kilosVendidos, { unit: false, decimals: 0 })} kg · ${formatHead(cabezasVendidas)} cabezas`,
     },
     {
-      label: "Alquiler cobrado",
+      label: "Alquiler",
       monto: renta.cobrado,
       color: "bg-chart-scale-03",
       detalle: `${renta.hectareas.toLocaleString("es-AR")} ha · ${renta.cobros.length} de ${renta.cobrosEsperados} cobros`,
@@ -288,21 +396,21 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
   const quedoAdentro = Math.max(entrada - gastoOperativo - retiros, 0);
   const destino = [
     {
-      label: "Egresos del negocio",
+      label: "Egresos",
       monto: gastoOperativo,
-      color: "bg-danger-foreground",
+      color: "bg-text-secondary",
       oscuro: true,
       detalle: "Lo que costó producir",
     },
     {
       label: "Retiros",
       monto: retiros,
-      color: "bg-danger-foreground/65",
+      color: "bg-debt-foreground",
       oscuro: true,
       detalle: "Salieron en efectivo",
     },
     {
-      label: "Quedó adentro",
+      label: "Quedó",
       monto: quedoAdentro,
       color: "bg-chart-scale-04",
       oscuro: true,
@@ -353,392 +461,503 @@ export default async function DashboardPage(props: PageProps<"/dashboard">) {
 
   // Ordenado de mayor a menor: la composición se lee de un barrido solo si la
   // barra apilada y la lista de abajo siguen el mismo orden.
-  const rodeo = [...stock].sort((a, b) => b.cabezas - a.cabezas);
+  const ganado = [...stock].sort((a, b) => b.cabezas - a.cabezas);
   const escalaDelPrecio = Math.max(
     ...precioRealizado.map((p) => p.usdPorKg),
     0.01,
   );
   const gastoTotal = gastoPorRubro.reduce((a, g) => a + g.monto, 0);
+  const ventasDelEjercicio = ventas.reduce((a, v) => a + v.total, 0);
   const margenPorKilo =
-    kilosVendidos > 0 && produccion.costoPorKiloVendido !== null
-      ? totalVentas / kilosVendidos - produccion.costoPorKiloVendido
+    kilosVendidos > 0 && costoPorKiloVendidoEjercicio !== null
+      ? totalVentas / kilosVendidos - costoPorKiloVendidoEjercicio
       : null;
 
   return (
-    <div className="flex flex-col gap-5">
-      <EstadoEjercicio
-        ejercicio={elegido?.etiqueta ?? "sin ejercicio"}
-        desde={elegido?.desde ?? ""}
-        hasta={elegido?.hasta ?? ""}
-        cerrado={Boolean(elegido?.cerradoAl)}
-        dias={elegido?.cerradoAl ? diasEntre(elegido.cerradoAl, new Date()) : 0}
-        proximoCierre={elegido?.hasta ?? ""}
-        ejercicios={ejercicios.map((e) => e.etiqueta)}
-      />
+    // Dos ritmos: 20px entre paneles de un mismo grupo, 40px entre grupos. Con
+    // una sola distancia para todo, los títulos de sección no alcanzaban a
+    // separar nada.
+    <div className="flex flex-col gap-10">
+      {/* La respuesta, sin título: lo primero que se ve no necesita rótulo. */}
+      <div className="flex flex-col gap-5">
+        <NotaEjercicio
+          etiqueta={elegido?.etiqueta ?? ""}
+          nota={elegido?.nota ?? null}
+        />
 
-      <NotaEjercicio
-        etiqueta={elegido?.etiqueta ?? ""}
-        nota={elegido?.nota ?? null}
-      />
-
-      {/* Lo que falta, arriba de todo: es más útil que un número a medias sin
+        {/* Lo que falta, arriba de todo: es más útil que un número a medias sin
           aviso, y es lo que evita que alguien discuta una cifra incompleta. */}
-      {panel.faltantes.length > 0 && (
-        <div className="border-border bg-surface rounded-md border px-4 py-3">
-          <p className="text-body-sm text-text-secondary">
-            El ejercicio {elegido?.etiqueta} está incompleto: falta{" "}
-            <strong className="text-text-primary">
-              {panel.faltantes.join(", ")}
-            </strong>
-            . El resultado y el retorno quedan vacíos hasta que se cargue.{" "}
-            <Link href="/ejercicios" className="text-accent-text">
-              Ver el cierre y los supuestos
-            </Link>
-          </p>
-        </div>
-      )}
+        {panel.faltantes.length > 0 && (
+          // Tono warning y no gris: en gris se confundía con la nota del
+          // ejercicio, y es lo único de la pantalla que cambia cómo leer todo
+          // lo demás. El link va subrayado porque está dentro de una oración y
+          // el color solo no alcanza para distinguirlo.
+          <div className="bg-warning text-warning-foreground flex items-start gap-3 rounded-lg px-4 py-3">
+            <RiErrorWarningLine
+              size={18}
+              aria-hidden
+              className="mt-0.5 shrink-0"
+            />
+            <p className="text-body-sm">
+              El ejercicio {elegido?.etiqueta} está incompleto: falta{" "}
+              <strong className="font-semibold">
+                {panel.faltantes.join(", ")}
+              </strong>
+              . El resultado y el retorno quedan vacíos hasta que se cargue.{" "}
+              <Link
+                href="/ejercicios"
+                className="font-medium underline underline-offset-2"
+              >
+                Ver el cierre y los supuestos
+              </Link>
+            </p>
+          </div>
+        )}
 
-      {/* La cinta va SIEMPRE en dólares: es todo medición a través del tiempo. */}
-      <CintaRetorno>
-        <CeldaRetorno
-          destacada
-          label="Retorno del ejercicio · en USD"
-          value={retorno !== null ? formatPercent(retorno) : "—"}
-          hint={
-            capitalInicial
-              ? `sobre un capital inicial de ${dolares(capitalInicial)} · ganadería, alquiler y tierra`
-              : "Falta el capital de apertura para poder medir un retorno"
-          }
-        />
-        <CeldaRetorno
-          label="Patrimonio · en USD"
-          value={patrimonio !== null ? dolares(patrimonio) : "—"}
-          hint={
-            patrimonio !== null
-              ? `Campo ${dolares(valorCampo)} · hacienda ${dolares(haciendaFinal ?? 0)} · ${formatHead(superficie.total)} ha propias`
-              : "Falta el conteo de cierre para valuar la hacienda"
-          }
-        />
-        <CeldaRetorno
-          ultima
-          label="Ejercicios anteriores · en USD"
-          value={promedio !== null ? formatPercent(promedio) : "—"}
-          hint={
-            promedio !== null
-              ? `Promedio de ${serie.length} cerrado${serie.length === 1 ? "" : "s"} · el mejor, ${formatPercent(volatilidad.mejor)} · el peor, ${formatPercent(volatilidad.peor)}`
-              : "Ningún ejercicio cerrado todavía. Cerralos en Ejercicios para poder comparar."
-          }
-        />
-      </CintaRetorno>
+        {/* La cinta va SIEMPRE en dólares: es todo medición a través del tiempo. */}
+        <CintaRetorno>
+          <CeldaRetorno
+            destacada
+            label="Retorno del ejercicio · en USD"
+            value={retorno !== null ? formatPercent(retorno) : "—"}
+            ayuda={
+              <>
+                <p>
+                  Cuánto ganó el capital en el ejercicio, como porcentaje de lo
+                  que valía al empezar (campo + hacienda).
+                </p>
+                <p>
+                  Suma tres cosas: el resultado de la ganadería, el alquiler
+                  cobrado y lo que se valorizó la tierra según tasación. Va en
+                  dólares para poder compararlo con otros años y con otras
+                  inversiones.
+                </p>
+              </>
+            }
+            hint={
+              capitalInicial
+                ? `sobre un capital inicial de ${dolares(capitalInicial)} · ganadería, alquiler y tierra`
+                : "Falta el capital de apertura para poder medir un retorno"
+            }
+          />
+          <CeldaRetorno
+            label="Patrimonio · en USD"
+            value={patrimonio !== null ? dolares(patrimonio) : "—"}
+            ayuda="Lo que vale todo al cierre: los campos a la última tasación más la hacienda del conteo de cierre, valuada a precio de mercado."
+            hint={
+              patrimonio !== null
+                ? `Campo ${dolares(valorCampo)} · hacienda ${dolares(haciendaFinal ?? 0)} · ${formatHead(superficie.total)} ha propias`
+                : "Falta el conteo de cierre para valuar la hacienda"
+            }
+          />
+          <CeldaRetorno
+            ultima
+            label="Ejercicios anteriores · en USD"
+            value={promedio !== null ? formatPercent(promedio) : "—"}
+            ayuda="El retorno promedio de los ejercicios ya cerrados, para saber si este año fue bueno o malo comparado con lo normal del campo."
+            hint={
+              promedio !== null
+                ? `Promedio de ${serie.length} cerrado${serie.length === 1 ? "" : "s"} · el mejor, ${formatPercent(volatilidad.mejor)} · el peor, ${formatPercent(volatilidad.peor)}`
+                : "Ningún ejercicio cerrado todavía. Cerralos en Ejercicios para poder comparar."
+            }
+          />
+        </CintaRetorno>
 
-      <div className="border-border overflow-hidden rounded-md border">
-        <StatRow cols={4}>
+        {/* Cuatro cards separadas y no una franja: son cifras que se leen de a
+          una y se comparan entre sí, no una fila de terminal.
+
+          Van pegadas a la cinta y no debajo de los gráficos de patrimonio: la
+          cinta dice cuánto rindió el capital y estas cuatro dicen de dónde
+          salió ese número en el ejercicio. Separadas por dos gráficos, había
+          que scrollear para unir la respuesta con su explicación.
+
+          Una columna en celular: en pesos, "$ 123.456.789" a 24px no entra
+          en media pantalla, y el nowrap de Stat lo sacaba por el costado. */}
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <Stat
+            className={CARD_KPI}
             label="Resultado de la operación"
             value={resultado !== null ? dinero(resultado) : "—"}
             unit="Antes de retiros y sin el alquiler"
+            ayuda="Ventas de hacienda, más la hacienda que creció en el campo, menos lo que costó producir. No descuenta los retiros de la familia ni suma el alquiler: mide solo la ganadería."
           />
           <Stat
+            className={CARD_KPI}
             label="Ventas"
             value={dinero(totalVentas)}
-            unit={`${formatKg(kilosVendidos, { unit: false, decimals: 0 })} kg · ${margenPorKilo !== null ? `${precioPorKg(margenPorKilo)} de margen` : "sin margen calculable"}`}
+            unit={`${formatKg(kilosVendidos, { unit: false, decimals: 0 })} kg · ${formatHead(cabezasVendidas)} cab · ${margenPorKilo !== null ? `${precioPorKg(margenPorKilo)} de margen` : "sin margen calculable"}`}
+            ayuda="El bruto de las ventas del ejercicio (kilos por precio), antes de comisión e IVA. El margen por kilo es el precio promedio menos lo que costó producir cada kilo vendido."
           />
           <Stat
-            label="Gasto del negocio"
+            className={CARD_KPI}
+            label="Gastos e inversiones"
             value={dinero(gastoOperativo)}
             deltaInverted
-            unit="Lo que costó producir"
+            unit="Lo que costó producir y lo que se invirtió"
+            ayuda="Todo lo que salió para el campo: gastos del día a día y las inversiones (el rubro Inversiones del presupuesto). No incluye los retiros de la familia. Hoy sale del presupuesto mensual (PLAN LML FINANCIERO), no de facturas; en Operaciones › Cuenta particular hay una estimación del gasto real que sugiere que el presupuesto se queda corto."
           />
           {/* Los retiros van con su propio número y no colgados del gasto: son
-              plata que sale del campo para la familia, no un costo de producir.
-              Decir "sin retiros" al lado de la cifra de retiros era una
-              contradicción escrita. */}
+            plata que sale del campo para la familia, no un costo de producir.
+            Decir "sin retiros" al lado de la cifra de retiros era una
+            contradicción escrita. */}
           <Stat
+            className={CARD_KPI}
             tone="debt"
             label="Retiros"
             value={dinero(retiros)}
+            ayuda="Plata que salió del campo para la familia. No es un costo de producir, por eso va aparte del gasto."
             unit={
               resultado
                 ? `${formatPercent(retiros / resultado, 0)} del resultado`
                 : "Salieron para la familia"
             }
           />
-        </StatRow>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-        {/* El eje Y no arranca en cero: con una banda tan angosta, el cero
-            aplasta cinco años de historia en una franja fina. Se aclara en el
-            encabezado para que nadie lea la pendiente como si fuera absoluta. */}
-        <Panel
-          label={`Hacienda · ${serieHacienda.length} conteo${serieHacienda.length === 1 ? "" : "s"}`}
-          aside="en USD · eje recortado al rango"
-          bodyClassName="min-h-0 flex-1 p-1"
-        >
-          {/* Un punto por conteo, sin interpolar. Con menos de dos no hay serie
-              que dibujar, y dibujarla igual sería inventar una tendencia. */}
-          {serieHacienda.length >= 2 ? (
-            <HaciendaChart serie={serieHacienda} />
-          ) : (
-            <p className="text-body-sm text-text-secondary px-4 py-8">
-              Hace falta más de un conteo de existencias para ver cómo
-              evolucionó la hacienda. Se cargan en Hacienda › Existencias.
-            </p>
-          )}
-        </Panel>
-
-        <Panel
-          label="Origen y destino de la plata"
-          aside={moneda === "USD" ? "en USD" : "en pesos"}
-          bodyClassName="contents"
-        >
-          <Atribucion origen={origen} destino={destino} lecturas={lecturas} />
-        </Panel>
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <DescomposicionDelRetorno d={descomposicion} dolares={dolares} />
-        <PanelLiquidez l={liquidez} dolares={dolares} />
-      </div>
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Sensibilidad escenarios={escenarios} dolares={dolares} />
-        <PerfilDeRiesgo v={volatilidad} efectivo={efectivo} dolares={dolares} />
-      </div>
-
-      <PeriodoSinCanon
-        usos={usos}
-        apreciacion={apreciacionSinCanon}
-        dolares={dolares}
-      />
-
-      <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
-        <ProducirOAlquilar
-          comparacion={comparacion}
-          cobros={renta.cobros}
-          dinero={dinero}
-        />
-
-        <div className="border-border overflow-hidden rounded-md border">
-          <StatRow cols={2}>
-            <Stat
-              label="Producción por hectárea"
-              value={
-                produccion.kilosPorHectarea !== null
-                  ? `${formatKg(produccion.kilosPorHectarea, { unit: false, decimals: 0 })} kg/ha`
-                  : "—"
-              }
-              unit={
-                produccion.kilosPorHectarea !== null
-                  ? `Sobre ${formatHead(superficie.ganadera)} ha ganaderas`
-                  : "Falta el conteo de apertura del ejercicio"
-              }
-            />
-            <Stat
-              label="Carga animal"
-              value={`${produccion.cargaPorHectarea.toFixed(2)} EV/ha`}
-              unit={
-                receptividad.evHa
-                  ? `${formatPercent(produccion.cargaPorHectarea / receptividad.evHa, 0)} de lo que aguanta`
-                  : `${formatHead(Math.round(produccion.equivalentesVaca))} EV · falta la receptividad`
-              }
-            />
-            <Stat
-              label="Ternero por vaca entorada"
-              value={
-                cadena.entoradas > 0
-                  ? `${formatKg(cadena.kilosPorVacaEntorada, { unit: false, decimals: 0 })} kg`
-                  : "—"
-              }
-              unit={
-                cadena.entoradas > 0
-                  ? `Destete ${formatPercent(cadena.destete, 1)} sobre ${formatHead(cadena.entoradas)} entoradas`
-                  : "Sin tactos cargados en el ejercicio"
-              }
-            />
-            <Stat
-              label="Costo por kilo producido"
-              value={
-                produccion.costoPorKiloProducido !== null
-                  ? precioPorKg(produccion.costoPorKiloProducido)
-                  : "—"
-              }
-              unit={
-                produccion.costoPorKiloVendido !== null
-                  ? `${precioPorKg(produccion.costoPorKiloVendido)} por kilo vendido`
-                  : "Sin ventas ni conteo de apertura"
-              }
-            />
-          </StatRow>
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Panel
-          label="Rodeo"
-          aside={`${formatHead(cabezasEnStock)} cabezas`}
-          bodyClassName="flex flex-col px-4 pt-4 pb-1"
-        >
-          {rodeo.length > 0 ? (
-            <>
-              <BarraApilada
-                partes={rodeo.map((fila, i) => ({
-                  label: fila.categoria,
-                  proporcion: fila.cabezas / cabezasEnStock,
-                  color: TONOS_RODEO[Math.min(i, TONOS_RODEO.length - 1)],
-                }))}
-              />
-              <div className="mt-3 flex flex-1 flex-col [&>*]:flex-1">
-                {rodeo.map((fila) => (
-                  <FilaProporcion
-                    key={fila.categoria}
-                    label={fila.categoria}
-                    labelWidth="w-28"
-                    proporcion={fila.cabezas / cabezasEnStock}
-                    value={formatHead(fila.cabezas)}
-                    trailing={formatPercent(fila.cabezas / cabezasEnStock)}
-                  />
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="text-body-sm text-text-secondary py-6">
-              No hay ningún conteo de existencias cargado.
-            </p>
-          )}
-        </Panel>
+      <Seccion
+        id="seccion-patrimonio"
+        titulo="Patrimonio"
+        descripcion="Cuánto vale todo, cómo cambió y de qué está hecho hoy."
+      >
+        {/* Cuánto vale todo y cómo cambió, con su propio período; al lado, de
+              qué está hecho hoy. */}
+        <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+          <EvolucionPatrimonial puntos={evolucion} />
+          <ComposicionPatrimonio
+            partes={partesPatrimonio}
+            editable={puedeEscribir(rol)}
+          />
+        </div>
+      </Seccion>
 
-        <Panel
-          label="Precio realizado"
-          aside={elegido ? `ejercicio ${elegido.etiqueta}` : ""}
-          bodyClassName="flex flex-col"
-        >
-          {precioRealizado.length > 0 ? (
-            <>
-              <div className="flex flex-1 flex-col px-4 pt-3 [&>*]:flex-1">
-                {precioRealizado.map((p) => (
-                  <FilaProporcion
-                    key={p.categoria}
-                    label={p.categoria}
-                    labelWidth="w-24"
-                    proporcion={p.usdPorKg / escalaDelPrecio}
-                    value={p.usdPorKg.toLocaleString("es-AR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                    // La vaca es descarte del rodeo, no producción vendida: la
-                    // barra va atenuada para que no compita con lo que sí es el
-                    // producto del campo.
-                    atenuada={p.categoria === "Vaca de cría"}
-                  />
-                ))}
-              </div>
-              <PiePanel
-                label="Promedio ponderado"
-                value={`${precioPorKg(kilosVendidos > 0 ? totalVentas / kilosVendidos : 0)} · ${formatKg(kilosVendidos, { unit: false, decimals: 0 })} kg`}
-              />
-            </>
-          ) : (
-            <p className="text-body-sm text-text-secondary px-4 py-6">
-              Sin ventas cargadas en este ejercicio.
-            </p>
-          )}
-        </Panel>
+      {/* <IngresosEjercicio filas={ingresos} /> */}
 
-        <Panel label="Exposición" bodyClassName="contents">
-          <div className="border-border bg-debt border-b px-4 py-3.5">
-            <p className="text-label text-debt-foreground uppercase">
-              Cobranza vencida
-            </p>
-            <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-              <span
-                data-numeric
-                className="text-metric text-debt-foreground font-semibold whitespace-nowrap"
-              >
-                {dinero(exposicion.cobranzaVencida)}
-              </span>
-              {exposicion.diasVencida > 0 && (
-                <span className="text-caption text-debt-foreground">
-                  {exposicion.diasVencida} días
-                </span>
-              )}
-            </div>
-            <p className="text-caption text-debt-foreground/80 mt-1">
-              {totalVentas > 0
-                ? `${formatPercent(exposicion.cobranzaVencida / totalVentas)} de lo vendido en el ejercicio`
-                : "Sin ventas en el ejercicio"}
-            </p>
-          </div>
+      <Seccion
+        id="seccion-ejercicio"
+        titulo="El ejercicio"
+        descripcion="De dónde vino la plata, a dónde fue y si convenía producir o alquilar el campo."
+      >
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel
+            nivel={3}
+            label="Origen y destino de la plata"
+            aside={moneda === "USD" ? "en USD" : "en pesos"}
+            ayuda="A la izquierda, de dónde vino la plata del ejercicio; a la derecha, a dónde fue. Las dos columnas suman lo mismo."
+            bodyClassName="contents"
+          >
+            <Atribucion origen={origen} destino={destino} lecturas={lecturas} />
+          </Panel>
 
-          <div className="flex flex-col gap-3 px-4 py-3.5">
-            <div>
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-caption text-text-secondary">
-                  Concentración de comprador
-                </span>
-                <span data-numeric className="text-body-sm text-text-primary">
-                  {totalVentas > 0
-                    ? formatPercent(exposicion.ventasDelPrincipal / totalVentas)
-                    : "—"}
-                </span>
-              </div>
-              <p className="text-caption text-text-muted mt-0.5">
-                {exposicion.compradorPrincipal
-                  ? `${exposicion.compradorPrincipal} · ${exposicion.operacionesDelPrincipal} de ${exposicion.operacionesTotales} operaciones`
-                  : "Sin compradores en el ejercicio"}
-              </p>
-            </div>
+          <ProducirOAlquilar
+            comparacion={comparacion}
+            cobros={renta.cobros}
+            dinero={dinero}
+          />
+        </div>
+      </Seccion>
 
-            {gastoPorRubro.length > 0 && (
-              <div>
-                <p className="text-caption text-text-secondary mb-1.5">
-                  Gasto por rubro
+      <Seccion
+        id="seccion-hacienda"
+        titulo="Hacienda y producción"
+        descripcion="Cuánto produce el campo, con qué rodeo y a qué precio se vende."
+      >
+        <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+          {/* El eje Y no arranca en cero: con una banda tan angosta, el cero
+                aplasta cinco años de historia en una franja fina. Se aclara en el
+                encabezado para que nadie lea la pendiente como si fuera absoluta. */}
+          <Panel
+            nivel={3}
+            label={`Hacienda · ${serieHacienda.length} conteo${serieHacienda.length === 1 ? "" : "s"}`}
+            aside="eje recortado al rango"
+            ayuda={
+              <>
+                <p>
+                  Un punto por cada conteo de existencias. Entre conteo y conteo
+                  no hay datos: la línea es un puente, no una medición.
                 </p>
-                <div>
-                  {gastoPorRubro.slice(0, 4).map((g) => (
+                <p>
+                  <strong>Kilos en pie</strong> es lo que produce el campo y no
+                  mezcla terneros con vacas. <strong>Valor USD</strong> es esa
+                  hacienda a precios de referencia: puede subir sin que haya más
+                  animales. <strong>Cabezas</strong> es lo que se contó.
+                </p>
+                <p>
+                  El eje no arranca en cero para que se vea la variación: la
+                  pendiente se exagera.
+                </p>
+              </>
+            }
+            bodyClassName="min-h-0 flex-1 p-1"
+          >
+            {/* Un punto por conteo, sin interpolar. Con menos de dos no hay serie
+                  que dibujar, y dibujarla igual sería inventar una tendencia. */}
+            {serieHacienda.length >= 2 ? (
+              <HaciendaChart serie={serieHacienda} />
+            ) : (
+              <PanelVacio>
+                Hace falta más de un conteo de existencias para ver cómo
+                evolucionó la hacienda. Se cargan en Hacienda › Stock.
+              </PanelVacio>
+            )}
+          </Panel>
+
+          {/* h-full: en fila con el gráfico de hacienda, la grilla de 2×2 se
+                estira al alto del gráfico en vez de dejar un hueco abajo. */}
+          <div className="border-border overflow-hidden rounded-lg border">
+            <StatRow cols={2} className="h-full">
+              <Stat
+                label="Producción por hectárea"
+                ayuda="Kilos producidos entre los dos últimos conteos (vendidos en ese lapso, más lo que creció el rodeo, menos lo comprado) dividido las hectáreas ganaderas, llevado a un año para poder comparar."
+                value={
+                  kgHaPorAnio !== null
+                    ? `${formatKg(kgHaPorAnio, { unit: false, decimals: 0 })} kg/ha/año`
+                    : "—"
+                }
+                unit={
+                  ventana && kgHaPorAnio !== null
+                    ? `Entre el ${formatDate(ventana.desde)} y el ${formatDate(ventana.hasta)}`
+                    : "Hacen falta dos conteos cercanos"
+                }
+              />
+              <Stat
+                label="Carga animal"
+                ayuda="Equivalentes vaca por hectárea: los animales del campo pasados a vacas adultas, sobre la superficie ganadera. Se compara con la receptividad, lo que el campo aguanta."
+                value={`${produccion.cargaPorHectarea.toFixed(2)} EV/ha`}
+                unit={
+                  receptividad.evHa
+                    ? `${formatPercent(produccion.cargaPorHectarea / receptividad.evHa, 0)} de lo que aguanta`
+                    : `${formatHead(Math.round(produccion.equivalentesVaca))} EV · falta la receptividad`
+                }
+              />
+              <Stat
+                label="Ternero por vaca entorada"
+                ayuda="Kilos de ternero destetado por cada vaca que se echó al toro. Necesita el tacto y el destete del año: sin esos datos queda vacío. Se piden desde el Calendario."
+                value={
+                  cadena.entoradas > 0
+                    ? `${formatKg(cadena.kilosPorVacaEntorada, { unit: false, decimals: 0 })} kg`
+                    : "—"
+                }
+                unit={
+                  cadena.entoradas > 0
+                    ? `Destete ${formatPercent(cadena.destete, 1)} sobre ${formatHead(cadena.entoradas)} entoradas`
+                    : "Sin tactos cargados en el ejercicio"
+                }
+              />
+              <Stat
+                label="Costo por kilo producido"
+                ayuda="Gasto del negocio dividido los kilos producidos. El de abajo divide por los kilos que efectivamente se vendieron."
+                value={
+                  produccion.costoPorKiloProducido !== null
+                    ? precioPorKg(produccion.costoPorKiloProducido)
+                    : "—"
+                }
+                unit={
+                  produccion.costoPorKiloVendido !== null
+                    ? `${precioPorKg(produccion.costoPorKiloVendido)} por kilo vendido`
+                    : "Sin ventas ni conteo de apertura"
+                }
+              />
+            </StatRow>
+          </div>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-3">
+          <Panel
+            nivel={3}
+            label="Ganado"
+            aside={`${formatHead(cabezasEnStock)} cabezas`}
+            ayuda="Composición de la hacienda según el último conteo cargado."
+            bodyClassName="flex flex-col px-4 pt-4 pb-1"
+          >
+            {ganado.length > 0 ? (
+              <>
+                <BarraApilada
+                  partes={ganado.map((fila, i) => ({
+                    label: fila.categoria,
+                    proporcion: fila.cabezas / cabezasEnStock,
+                    color: TONOS_GANADO[Math.min(i, TONOS_GANADO.length - 1)],
+                  }))}
+                />
+                <div className="mt-3 flex flex-1 flex-col [&>*]:flex-1">
+                  {ganado.map((fila) => (
                     <FilaProporcion
-                      key={g.rubro}
-                      label={g.rubro}
-                      labelWidth="w-24"
-                      proporcion={gastoTotal > 0 ? g.monto / gastoTotal : 0}
-                      trailing={formatPercent(
-                        gastoTotal > 0 ? g.monto / gastoTotal : 0,
-                        0,
-                      )}
+                      key={fila.categoria}
+                      label={fila.categoria}
+                      labelWidth="w-28"
+                      proporcion={fila.cabezas / cabezasEnStock}
+                      value={formatHead(fila.cabezas)}
+                      trailing={formatPercent(fila.cabezas / cabezasEnStock)}
                     />
                   ))}
                 </div>
+              </>
+            ) : (
+              <PanelVacio sinMargenLateral>
+                No hay ningún conteo de existencias cargado.
+              </PanelVacio>
+            )}
+          </Panel>
+
+          <Panel
+            nivel={3}
+            label="Precio realizado"
+            aside={elegido ? `ejercicio ${elegido.etiqueta}` : ""}
+            ayuda="Precio promedio por kilo cobrado en el ejercicio, por categoría, en USD. La vaca va atenuada porque es descarte, no el producto del campo."
+            bodyClassName="flex flex-col"
+          >
+            {precioRealizado.length > 0 ? (
+              <>
+                <div className="flex flex-1 flex-col px-4 pt-3 [&>*]:flex-1">
+                  {precioRealizado.map((p) => (
+                    <FilaProporcion
+                      key={p.categoria}
+                      label={p.categoria}
+                      labelWidth="w-24"
+                      proporcion={p.usdPorKg / escalaDelPrecio}
+                      value={p.usdPorKg.toLocaleString("es-AR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      // La vaca es descarte del ganado, no producción vendida: la
+                      // barra va atenuada para que no compita con lo que sí es el
+                      // producto del campo.
+                      atenuada={p.categoria === "Vaca de cría"}
+                    />
+                  ))}
+                </div>
+                <PiePanel
+                  label="Promedio ponderado"
+                  value={`${precioPorKg(kilosVendidos > 0 ? totalVentas / kilosVendidos : 0)} · ${formatKg(kilosVendidos, { unit: false, decimals: 0 })} kg`}
+                />
+              </>
+            ) : (
+              <PanelVacio>Sin ventas cargadas en este ejercicio.</PanelVacio>
+            )}
+          </Panel>
+
+          <Panel
+            nivel={3}
+            label="Exposición"
+            ayuda="Riesgos de lo vendido: cuotas que alguien avisó que no entraron (las demás se dan por cobradas a los 7 días de vencer) y cuánto depende el campo de un solo comprador. Abajo, en qué se va el gasto: los cuatro rubros más grandes."
+            bodyClassName="contents"
+          >
+            <div className="border-border bg-debt border-b px-4 py-4">
+              <p className="text-label text-debt-foreground uppercase">
+                Cobros demorados
+              </p>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                <span
+                  data-numeric
+                  className="text-metric text-debt-foreground font-semibold whitespace-nowrap"
+                >
+                  {dinero(exposicion.cobranzaVencida)}
+                </span>
+                {exposicion.diasVencida > 0 && (
+                  <span className="text-caption text-debt-foreground">
+                    {exposicion.diasVencida} días
+                  </span>
+                )}
+              </div>
+              <p className="text-caption text-debt-foreground/80 mt-1">
+                {totalVentas > 0
+                  ? `${formatPercent(exposicion.cobranzaVencida / totalVentas)} de lo vendido en el ejercicio`
+                  : "Sin ventas en el ejercicio"}
+              </p>
+            </div>
+
+            {/* La ayuda prometía la dependencia de un solo comprador y el panel no
+                  la mostraba. Se compara contra el total de las ventas de la
+                  tabla, no contra el cierre: las dos cifras salen de la misma
+                  lista y así la proporción no mezcla fuentes. */}
+            {exposicion.compradorPrincipal && ventasDelEjercicio > 0 && (
+              <div className="border-border border-b px-4 py-4">
+                <p className="text-label text-text-muted mb-2 uppercase">
+                  Comprador principal
+                </p>
+                <FilaProporcion
+                  label={exposicion.compradorPrincipal}
+                  labelWidth="w-24"
+                  proporcion={
+                    exposicion.ventasDelPrincipal / ventasDelEjercicio
+                  }
+                  trailing={formatPercent(
+                    exposicion.ventasDelPrincipal / ventasDelEjercicio,
+                    0,
+                  )}
+                />
+                <p className="text-caption text-text-muted mt-1">
+                  {exposicion.operacionesDelPrincipal} de{" "}
+                  {exposicion.operacionesTotales} ventas del ejercicio
+                </p>
               </div>
             )}
-          </div>
-        </Panel>
-      </div>
 
-      <div>
-        <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="text-h3 text-text-primary">Últimas ventas</h2>
-          <Link
-            href="/operaciones/ventas"
-            className="text-body-sm text-accent-text inline-flex items-center gap-1"
-          >
-            Ver todas
-            <RiArrowRightLine size={15} aria-hidden />
-          </Link>
+            {/* Con rótulo propio: sin él, la lista de rubros quedaba colgada
+                  debajo de los cobros demorados como si fuera parte de esa cifra. */}
+            {gastoPorRubro.length > 0 && (
+              <div className="px-4 py-4">
+                <p className="text-label text-text-muted mb-2 uppercase">
+                  Gasto por rubro
+                </p>
+                {gastoPorRubro.slice(0, 4).map((g) => (
+                  <FilaProporcion
+                    key={g.rubro}
+                    label={g.rubro}
+                    labelWidth="w-24"
+                    proporcion={gastoTotal > 0 ? g.monto / gastoTotal : 0}
+                    trailing={formatPercent(
+                      gastoTotal > 0 ? g.monto / gastoTotal : 0,
+                      0,
+                    )}
+                  />
+                ))}
+              </div>
+            )}
+          </Panel>
         </div>
 
-        {ventas.length > 0 ? (
-          <DataTable
-            columns={columnasVenta}
-            rows={ventas.slice(0, 5)}
-            rowKey={(v, i) => `${v.fecha}-${v.categoria}-${i}`}
+        <div>
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h3 className="text-h3 text-text-primary">Últimas ventas</h3>
+            <Link
+              href="/operaciones/ventas"
+              className="text-body-sm text-accent-text inline-flex items-center gap-1"
+            >
+              Ver todas
+              <RiArrowRightLine size={15} aria-hidden />
+            </Link>
+          </div>
+
+          {ventas.length > 0 ? (
+            <DataTable
+              columns={columnasVenta}
+              rows={ventas.slice(0, 5)}
+              rowKey={(v, i) => `${v.fecha}-${v.categoria}-${i}`}
+            />
+          ) : (
+            <EmptyState
+              title="Todavía no hay ventas cargadas en este ejercicio"
+              hint="Se cargan desde Operaciones › Ventas o importando la planilla."
+            />
+          )}
+        </div>
+      </Seccion>
+
+      <Seccion
+        id="seccion-riesgo"
+        titulo="Riesgo"
+        descripcion="Qué pasa con el retorno si cambia el precio, y cuánto varió en los años cerrados."
+      >
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Sensibilidad escenarios={escenarios} dolares={dolares} />
+          <PerfilDeRiesgo
+            v={volatilidad}
+            efectivo={efectivo}
+            dolares={dolares}
           />
-        ) : (
-          <EmptyState
-            title="Todavía no hay ventas cargadas en este ejercicio"
-            hint="Se cargan desde Operaciones › Ventas o importando la planilla."
-          />
-        )}
-      </div>
+        </div>
+      </Seccion>
     </div>
   );
 }

@@ -5,34 +5,21 @@ import { cn } from "@/lib/utils";
 
 type ShadcnButtonProps = ComponentProps<typeof ShadcnButton>;
 
-/**
- * Envuelve el Button de shadcn (estilo base-sera, sobre @base-ui/react) sin
- * modificarlo, así el CLI puede seguir actualizando components/ui/button.tsx.
- *
- * Qué se pisa y por qué: el original es `uppercase` a 12px con tracking ancho y
- * radio 0. Doce píxeles en mayúsculas es lo más difícil de leer que hay, y
- * quien más aprieta botones acá es el Administrador, que tiene poca
- * familiaridad con software. Pasa a sentence case a 15px con radio 8px.
- *
- * Las mayúsculas se quedan donde sí son idioma del sistema: los encabezados
- * de columna y los labels de campo.
- *
- * Los overrides los resuelve twMerge (vía `cn`): `normal-case` gana sobre
- * `uppercase`, `rounded-md` sobre `rounded-none`, `text-[15px]` sobre
- * `text-xs`, `tracking-normal` sobre `tracking-widest`.
+/** Acciones sobre Base UI: tamaños comunes, frase normal y respuesta al clic.
+ * Los valores de altura se definen en app/tokens.css.
  */
 
 const SIZES = {
-  /** 44px — el mínimo cómodo en desktop. */
-  default: "h-11 px-5",
-  /** 56px — el botón primario de una pantalla de carga. Imposible de no ver. */
-  field: "h-10 px-4 text-[14px]",
-  /** 40px — acciones secundarias dentro de una fila densa. */
-  sm: "h-10 px-4 text-[14px]",
-  /** Cuadrado de 44px. */
-  icon: "size-11 px-0",
-  /** Cuadrado de 56px. */
-  "icon-field": "size-14 px-0",
+  /** 40 px en escritorio, 48 px en móvil. */
+  default: "h-[var(--control-touch)] px-5 md:h-[var(--control-md)]",
+  /** Acción principal de formulario: 40/48 px. */
+  field: "h-[var(--control-touch)] px-4 text-body-sm md:h-[var(--control-md)]",
+  /** 32 px: acciones compactas en escritorio. */
+  sm: "h-[var(--control-sm)] px-3 text-body-sm",
+  /** Control de icono: 40/48 px. */
+  icon: "size-[var(--control-touch)] px-0 md:size-[var(--control-md)]",
+  /** Control de icono amplio: 48 px. */
+  "icon-field": "size-[var(--control-lg)] px-0",
 } as const;
 
 export type ButtonProps = Omit<ShadcnButtonProps, "size"> & {
@@ -43,8 +30,11 @@ export function Button({ size = "default", className, ...props }: ButtonProps) {
   return (
     <ShadcnButton
       {...props}
+      size={size === "sm" ? "sm" : size.startsWith("icon") ? "icon" : "default"}
       className={cn(
-        "rounded-md text-[15px] font-semibold tracking-normal normal-case cursor-pointer",
+        "rounded-md text-body-sm font-medium tracking-normal normal-case cursor-pointer",
+        "transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-[var(--duration-fast)] ease-out motion-reduce:transition-none motion-reduce:active:scale-100",
+        "active:not-aria-[haspopup]:translate-y-0 active:not-disabled:scale-[0.97]",
         SIZES[size],
         className,
       )}

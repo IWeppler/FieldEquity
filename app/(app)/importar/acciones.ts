@@ -143,7 +143,7 @@ export async function confirmarImportacion(
     return {
       ok: false,
       error:
-        "La planilla viene en pesos y no hay cotización cargada. Traé el dólar desde Configuración y volvé a importar: sin tipo de cambio, esos importes no se pueden convertir nunca más.",
+        "La planilla viene en pesos y no hay cotización cargada. Traé el dólar desde Ajustes y volvé a importar: sin tipo de cambio, esos importes no se pueden convertir nunca más.",
     };
   }
 
@@ -173,6 +173,8 @@ export async function confirmarImportacion(
         // que efectivamente se facturó.
         total: Number(f.kilos) * Number(f.precio_por_kg),
         comision: f.comision ? Number(f.comision) : 0,
+        iva: f.iva ? Number(f.iva) : null,
+        comprobante: f.comprobante || null,
         comprador: f.comprador || null,
         ...dinero,
       })),
@@ -190,6 +192,8 @@ export async function confirmarImportacion(
         peso: Number(f.kilos),
         precio_por_kg: Number(f.precio_por_kg),
         total: Number(f.kilos) * Number(f.precio_por_kg),
+        iva: f.iva ? Number(f.iva) : null,
+        comprobante: f.comprobante || null,
         vendedor: f.vendedor || null,
         ...dinero,
       })),
@@ -207,6 +211,7 @@ export async function confirmarImportacion(
         monto: Number(f.monto),
         // Vacío hereda el tipo del rubro; solo se guarda la excepción.
         tipo: f.tipo || null,
+        comprobante: f.comprobante || null,
         ...dinero,
       })),
     );

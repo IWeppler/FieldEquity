@@ -6,6 +6,8 @@ import {
   RiSettings3Line,
   RiUploadCloud2Line,
   RiArchiveLine,
+  RiCalendarEventLine,
+  RiLandscapeLine,
 } from "@remixicon/react";
 
 export type NavItem = {
@@ -25,11 +27,25 @@ export type NavArea = {
    * que el ahorro.
    */
   short: string;
-  /** La pregunta que responde el área. Se muestra en el sidebar. */
-  question: string;
   icon: RemixiconComponentType;
+  /** A qué bloque del sidebar pertenece. */
+  seccion: SeccionNav;
   sub?: NavItem[];
 };
+
+/**
+ * Los bloques del sidebar, por cómo se usa cada área y no por orden
+ * alfabético: lo que se toca todos los días arriba, lo que se mira de vez en
+ * cuando en el medio, y lo del sistema abajo de todo, junto a salir.
+ */
+export type SeccionNav = "resumen" | "dia" | "patrimonio" | "sistema";
+
+export const SECCIONES: { id: SeccionNav; label: string }[] = [
+  { id: "resumen", label: "Resumen" },
+  { id: "dia", label: "Día a día" },
+  { id: "patrimonio", label: "Patrimonio y cierre" },
+  { id: "sistema", label: "Sistema" },
+];
 
 /**
  * Única fuente de verdad de la navegación. El sidebar de desktop, la barra de
@@ -41,18 +57,21 @@ export const AREAS: NavArea[] = [
     href: "/dashboard",
     label: "Dashboard",
     short: "Panel",
-    question: "Patrimonio, resultado y existencias del período",
     icon: RiDashboardLine,
+    seccion: "resumen",
+    sub: [
+      { href: "/dashboard", label: "Vista actual" },
+      { href: "/dashboard/inversor", label: "Vista inversor" },
+    ],
   },
   {
     href: "/hacienda",
     label: "Hacienda",
     short: "Hacienda",
-    question: "Stock, movimientos y producción",
     icon: RiSeedlingLine,
+    seccion: "dia",
     sub: [
       { href: "/hacienda/stock", label: "Stock" },
-      { href: "/hacienda/existencias", label: "Existencias" },
       { href: "/hacienda/movimientos", label: "Movimientos" },
       { href: "/hacienda/produccion", label: "Producción" },
     ],
@@ -61,37 +80,88 @@ export const AREAS: NavArea[] = [
     href: "/operaciones",
     label: "Operaciones",
     short: "Operaciones",
-    question: "Compras, ventas, cobranzas y gastos",
     icon: RiExchangeDollarLine,
+    seccion: "dia",
     sub: [
-      { href: "/operaciones/ventas", label: "Ventas" },
-      { href: "/operaciones/compras", label: "Compras" },
+      { href: "/operaciones/ventas", label: "Compras y ventas" },
       { href: "/operaciones/cobranzas", label: "Cobranzas" },
+      { href: "/operaciones/alquileres", label: "Alquileres" },
       { href: "/operaciones/gastos", label: "Gastos" },
+      { href: "/operaciones/cuenta-particular", label: "Cuenta particular" },
+      { href: "/operaciones/revision", label: "Planilla vs. papel" },
     ],
+  },
+  {
+    href: "/campos",
+    label: "Campos",
+    short: "Campos",
+    icon: RiLandscapeLine,
+    seccion: "patrimonio",
+  },
+  {
+    href: "/calendario",
+    label: "Calendario",
+    short: "Calendario",
+    icon: RiCalendarEventLine,
+    seccion: "dia",
   },
   {
     href: "/ejercicios",
     label: "Ejercicios",
     short: "Ejercicios",
-    question: "Cierre de campaña y supuestos del sistema",
     icon: RiArchiveLine,
+    seccion: "patrimonio",
   },
   {
     href: "/importar",
     label: "Importar",
     short: "Importar",
-    question: "Subir planillas de ventas, gastos y hacienda",
     icon: RiUploadCloud2Line,
+    seccion: "sistema",
   },
   {
-    href: "/configuracion",
-    label: "Configuración",
-    short: "Config.",
-    question: "Categorías, potreros y precios",
+    href: "/ajustes",
+    label: "Ajustes",
+    short: "Ajustes",
     icon: RiSettings3Line,
+    seccion: "sistema",
   },
 ];
+
+/**
+ * Pantallas de detalle que no son una pestaña: cuelgan de otra sección y el
+ * breadcrumb tiene que decir de cuál. Sin esto, una liquidación abierta desde
+ * Ventas diría "Operaciones" y nada más, y no habría forma de volver un paso.
+ */
+const DETALLES: { prefijo: string; padre: string; label: string }[] = [
+  {
+    prefijo: "/operaciones/liquidaciones/",
+    padre: "/operaciones/ventas",
+    label: "Liquidación",
+  },
+  { prefijo: "/operaciones/ventas/", padre: "/operaciones/ventas", label: "Venta" },
+];
+
+export type Miga = { href: string; label: string };
+
+/**
+ * El camino hasta la pantalla actual: área, sección y detalle. El último
+ * tramo es donde estás; los anteriores son links para volver.
+ */
+export function migasDe(pathname: string): Miga[] {
+  const area = areaForPath(pathname);
+  if (!area) return [];
+  const migas: Miga[] = [{ href: area.href, label: area.label }];
+
+  const detalle = DETALLES.find((d) => pathname.startsWith(d.prefijo));
+  const seccion = area.sub?.find((s) =>
+    s.href === subActivaDe(detalle ? detalle.padre : pathname, area.sub ?? []),
+  );
+  if (seccion) migas.push({ href: seccion.href, label: seccion.label });
+  if (detalle) migas.push({ href: pathname, label: detalle.label });
+
+  return migas;
+}
 
 /** El área a la que pertenece una URL. */
 export function areaForPath(pathname: string): NavArea | undefined {
@@ -103,4 +173,11 @@ export function areaForPath(pathname: string): NavArea | undefined {
 /** Activo si es la ruta exacta o una hija suya. Evita que /hacienda quede activo en /hacienda/stock y viceversa. */
 export function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** La subsección más específica gana cuando una ruta contiene a otra. */
+export function subActivaDe(pathname: string, items: NavItem[]): string | null {
+  return items
+    .filter((item) => isActive(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href ?? null;
 }

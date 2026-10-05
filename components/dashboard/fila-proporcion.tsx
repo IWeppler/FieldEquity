@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
  * Una fila con su barra de proporción: etiqueta, barra, cifra.
  *
  * La barra va DENTRO de la fila y no en una columna aparte para que el ojo
- * compare longitudes sin saltar de bloque. Se usa en composición del rodeo,
+ * compare longitudes sin saltar de bloque. Se usa en composición del ganado,
  * precio por categoría y gasto por rubro; que las tres tengan la misma forma
  * es lo que permite leerlas de un barrido.
  */
@@ -74,8 +74,12 @@ export function BarraApilada({
   partes: { label: string; proporcion: number; color: string }[];
 }) {
   return (
+    // El contorno va en un ::after y no como borde: los últimos tramos son los
+    // verdes más claros de la escala (#ebf3eb) y sin él se funden con el fondo,
+    // con lo que la barra parece no llegar al 100%. Encima de los tramos y no
+    // debajo, así un tramo oscuro no lo tapa.
     <div
-      className="flex h-3 overflow-hidden rounded-xs"
+      className="relative flex h-3 overflow-hidden rounded-xs after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(14_15_12/0.08)]"
       role="img"
       aria-label={partes
         .map((p) => `${p.label}: ${Math.round(p.proporcion * 100)}%`)

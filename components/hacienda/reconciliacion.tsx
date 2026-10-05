@@ -26,6 +26,7 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
   const router = useRouter();
   const [enCurso, iniciar] = useTransition();
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const conDiferencia = datos.filas.filter((f) => f.diferencia !== 0);
   const cierra = conDiferencia.length === 0;
@@ -34,6 +35,7 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
     iniciar(async () => {
       const r = await ajustarPorConteo(datos.hasta);
       setMensaje("error" in r ? r.error : "Diferencias ajustadas.");
+      setConfirmando(false);
       if (!("error" in r)) router.refresh();
     });
   }
@@ -86,7 +88,7 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
       </div>
 
       <div className="border-border overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[44rem]">
+        <table className="w-full min-w-[48rem]">
           <thead>
             <tr className="border-border bg-surface border-b">
               {[
@@ -96,6 +98,7 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
                 "Compras",
                 "Ventas",
                 "Muertes",
+                "Cambios cat.",
                 "Ajustes",
                 "Teórico",
                 "Contado",
@@ -125,6 +128,7 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
                   f.compras,
                   f.ventas,
                   f.muertes,
+                  f.cambios,
                   f.ajustes,
                   f.teorico,
                   f.contado,
@@ -156,22 +160,56 @@ export function Reconciliacion({ datos }: { datos: Datos }) {
         </table>
       </div>
 
-      {!cierra && (
+      {/* El ajuste no toca el conteo: escribe un movimiento por cada
+          diferencia, con su explicación, en el libro donde alguien lo va a
+          buscar dentro de tres años. Pide confirmación porque es el último
+          recurso: primero hay que buscar qué explica la diferencia. */}
+      {!cierra && !confirmando && (
         <div className="flex flex-wrap items-center gap-3">
-          {/* El ajuste no toca el conteo: escribe un movimiento por cada
-              diferencia, con su explicación, en el libro donde alguien lo va a
-              buscar dentro de tres años. */}
           <Button
             variant="outline"
             size="sm"
-            onClick={ajustar}
+            onClick={() => setConfirmando(true)}
             disabled={enCurso}
           >
-            {enCurso ? "Ajustando…" : "Ajustar contra el conteo"}
+            Cerrar la diferencia con un ajuste
           </Button>
           <p className="text-caption text-text-muted">
-            Crea un movimiento de ajuste por categoría, con la fecha del conteo.
+            Último recurso: primero conviene buscar qué explica la diferencia.
           </p>
+        </div>
+      )}
+
+      {!cierra && confirmando && (
+        <div className="border-border bg-surface flex flex-col gap-3 rounded-lg border px-4 py-3">
+          <p className="text-body-sm text-text-primary font-medium">
+            ¿Qué hace el ajuste?
+          </p>
+          <p className="text-body-sm text-text-secondary">
+            Crea un movimiento por categoría, con la fecha del conteo, para que
+            los movimientos den lo mismo que se contó. El conteo no cambia. Sirve
+            cuando la diferencia ya se explicó o no hay forma de explicarla.
+          </p>
+          <p className="text-body-sm text-text-secondary">
+            Antes de ajustar, revisá si la diferencia es otra cosa y cargala como
+            corresponde: terneros que nacieron, animales que murieron, terneros
+            que pasaron a novillitos o vaquillonas que pasaron a vacas. Un
+            ajuste esconde esos datos.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" onClick={ajustar} disabled={enCurso}>
+              {enCurso
+                ? "Ajustando…"
+                : `Sí, ajustar ${conDiferencia.length} ${conDiferencia.length === 1 ? "categoría" : "categorías"}`}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setConfirmando(false)}
+              className="text-body-sm text-text-secondary hover:underline"
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
 

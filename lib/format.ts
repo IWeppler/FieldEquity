@@ -21,7 +21,7 @@ function decimal(value: number, min: number, max: number): string {
 }
 
 export type MoneyOptions = {
-  /** Decimales a mostrar. Por defecto 0: la valuación de un rodeo no lleva centavos. */
+  /** Decimales a mostrar. Por defecto 0: la valuación de un ganado no lleva centavos. */
   decimals?: number;
   /** Antepone el signo en positivos. Para variaciones ("+USD 12.400"). */
   signed?: boolean;

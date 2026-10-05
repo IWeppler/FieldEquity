@@ -91,7 +91,7 @@ alter table public.ejercicios
 comment on column public.ejercicios.valor_campo_inicial is
   'Tasación de la tierra al ABRIR el ejercicio. Sin esto no se puede separar cuánto rindió la gestión de cuánto se apreció la tierra sola.';
 comment on column public.ejercicios.hacienda_inicial is
-  'Valuación del rodeo al abrir. Complemento del conteo de apertura en existencias.';
+  'Valuación del ganado al abrir. Complemento del conteo de apertura en existencias.';
 
 alter table public.parametros_sistema
   add column if not exists receptividad_ev_ha numeric(6, 3)
